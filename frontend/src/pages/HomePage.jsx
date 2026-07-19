@@ -11,6 +11,7 @@ import {
   Spinner,
 } from '@chakra-ui/react';
 import { FaImage } from 'react-icons/fa';
+import { useColorMode } from '../components/ui/color-mode';
 import usePostStore from '../store/postStore';
 import useUserStore from '../store/userStore';
 import PostItem from '../components/PostItem';
@@ -19,9 +20,11 @@ import { mapPostForUI } from '../utils/postMapper';
 import { readFileAsDataURL } from '../utils/fileUtils';
 
 const HomePage = () => {
+  const { colorMode } = useColorMode();
   const { posts, setPosts, fetchFeedPosts, toggleLike } = usePostStore();
   const { user } = useUserStore();
   const [loading, setLoading] = useState(true);
+  const [feedType, setFeedType] = useState('all'); // 'all' or 'following'
 
   // Post creation states
   const [postText, setPostText] = useState('');
@@ -32,52 +35,27 @@ const HomePage = () => {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [fetchingMore, setFetchingMore] = useState(false);
-  const loadMoreRef = useRef(null);
 
   useEffect(() => {
     const getFeed = async () => {
       setLoading(true);
       setPage(1);
-      const data = await fetchFeedPosts(1);
+      const data = await fetchFeedPosts(feedType, 1);
       setHasMore(data.length === 20);
       setLoading(false);
     };
     getFeed();
-  }, [fetchFeedPosts]);
+  }, [fetchFeedPosts, feedType]);
 
   const loadMorePosts = useCallback(async () => {
     if (fetchingMore || !hasMore) return;
     setFetchingMore(true);
     const nextPage = page + 1;
-    const data = await fetchFeedPosts(nextPage);
+    const data = await fetchFeedPosts(feedType, nextPage);
     setPage(nextPage);
     setHasMore(data.length === 20);
     setFetchingMore(false);
-  }, [page, hasMore, fetchingMore, fetchFeedPosts]);
-
-  useEffect(() => {
-    if (loading) return;
-
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0].isIntersecting && hasMore && !fetchingMore) {
-          loadMorePosts();
-        }
-      },
-      { threshold: 1.0 }
-    );
-
-    const currentRef = loadMoreRef.current;
-    if (currentRef) {
-      observer.observe(currentRef);
-    }
-
-    return () => {
-      if (currentRef) {
-        observer.unobserve(currentRef);
-      }
-    };
-  }, [loading, hasMore, fetchingMore, page, loadMorePosts]);
+  }, [page, hasMore, fetchingMore, fetchFeedPosts, feedType]);
 
   // Image Upload base64 conversion
   const handleImageChange = async (e) => {
@@ -280,6 +258,66 @@ const HomePage = () => {
           </Flex>
         </Box>
 
+        {/* Tabs */}
+        <Flex
+          w="full"
+          borderBottom="1px solid"
+          borderColor="border"
+          mt={4}
+          mb={4}
+          gap={4}
+        >
+          <Box
+            flex={1}
+            borderBottom="2px solid"
+            borderColor={
+              feedType === 'following'
+                ? colorMode === 'dark'
+                  ? 'white'
+                  : 'black'
+                : 'transparent'
+            }
+            textAlign="center"
+            pb={3}
+            cursor="pointer"
+            onClick={() => setFeedType('following')}
+            marginBottom="-1px"
+            transition="all 0.2s"
+          >
+            <Text
+              fontWeight="bold"
+              color={feedType === 'following' ? 'fg' : 'fg.muted'}
+            >
+              Feed posts
+            </Text>
+          </Box>
+
+          <Box
+            flex={1}
+            borderBottom="2px solid"
+            borderColor={
+              feedType === 'all'
+                ? colorMode === 'dark'
+                  ? 'white'
+                  : 'black'
+                : 'transparent'
+            }
+            textAlign="center"
+            pb={3}
+            cursor="pointer"
+            onClick={() => setFeedType('all')}
+            marginBottom="-1px"
+            transition="all 0.2s"
+          >
+            <Text
+              fontWeight="bold"
+              color={feedType === 'all' ? 'fg' : 'fg.muted'}
+            >
+              All posts
+            </Text>
+          </Box>
+        </Flex>
+
         {/* Feed Posts */}
         {loading ? (
           <Flex justify="center" py={10}>
@@ -288,7 +326,9 @@ const HomePage = () => {
         ) : posts.length === 0 ? (
           <Box py={10} textAlign="center">
             <Text color="fg.muted" fontSize="md">
-              No posts in your feed yet. Start following people!
+              {feedType === 'following'
+                ? "No posts in your feed yet. Start following people!"
+                : "No posts yet. Be the first one to write a post!"}
             </Text>
           </Box>
         ) : (
@@ -298,15 +338,25 @@ const HomePage = () => {
                 key={post._id}
                 post={mapPostForUI(post, user?._id)}
                 onLike={() => handleToggleLike(post._id)}
-                onReply={() => fetchFeedPosts(1)} // Re-fetch feed to sync
+                onReply={() => fetchFeedPosts(feedType, 1)} // Re-fetch feed to sync
               />
             ))}
 
-            {/* Observer element to trigger next page load */}
+            {/* Load More Button */}
             {hasMore && (
-              <Box ref={loadMoreRef} py={4} display="flex" justifyContent="center" w="full">
-                {fetchingMore && <Spinner size="sm" />}
-              </Box>
+              <Button
+                onClick={loadMorePosts}
+                loading={fetchingMore}
+                variant="subtle"
+                colorPalette="blue"
+                w="full"
+                py={5}
+                mt={2}
+                borderRadius="lg"
+                fontWeight="semibold"
+              >
+                Load More
+              </Button>
             )}
           </VStack>
         )}

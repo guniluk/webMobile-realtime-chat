@@ -3,9 +3,9 @@ import { create } from 'zustand';
 const usePostStore = create((set) => ({
   posts: [],
   setPosts: (posts) => set({ posts }),
-  fetchFeedPosts: async (page = 1, limit = 20) => {
+  fetchFeedPosts: async (feedType = 'all', page = 1, limit = 20) => {
     try {
-      const res = await fetch(`/api/posts/feed?page=${page}&limit=${limit}`);
+      const res = await fetch(`/api/posts/feed?feedType=${feedType}&page=${page}&limit=${limit}`);
       const data = await res.json();
       if (data.error) {
         throw new Error(data.error);

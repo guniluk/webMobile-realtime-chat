@@ -228,14 +228,24 @@ const deleteReply = async (req, res) => {
   }
 };
 
-// Get Feed Posts (Get All Posts with Pagination)
+// Get Feed Posts (Get All Posts or Following Posts with Pagination)
 const getFeedPosts = async (req, res) => {
   try {
     const page = parseInt(req.query.page) || 1;
     const limit = parseInt(req.query.limit) || 20;
     const skip = (page - 1) * limit;
+    const { feedType } = req.query;
 
-    const feedPosts = await Post.find({})
+    let query = {};
+    if (feedType === 'following') {
+      const user = req.user;
+      if (!user) {
+        return res.status(401).json({ error: 'Unauthorized' });
+      }
+      query = { postedBy: { $in: user.following } };
+    }
+
+    const feedPosts = await Post.find(query)
       .populate('postedBy', 'name username profilePic isFrozen')
       .sort({ createdAt: -1 })
       .skip(skip)

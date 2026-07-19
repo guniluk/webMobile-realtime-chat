@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -23,18 +23,23 @@ export default function HomeScreen() {
   const { posts, setPosts, fetchFeedPosts } = usePostStore();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
+  const [feedType, setFeedType] = useState('all'); // 'all' or 'following'
+
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(true);
+  const [fetchingMore, setFetchingMore] = useState(false);
 
   // Post creation states
   const [content, setContent] = useState('');
   const [postImage, setPostImage] = useState('');
   const [createLoading, setCreateLoading] = useState(false);
 
-  const getFeed = async () => {
+  const getFeed = useCallback(async (type = feedType) => {
     try {
-      const data = await fetchFeedPosts();
-      // Handle fallback if data format mismatch
+      setPage(1);
+      const data = await fetchFeedPosts(type, 1);
       if (Array.isArray(data)) {
-        setPosts(data);
+        setHasMore(data.length === 20);
       }
     } catch (e) {
       console.log('Error getting feed:', e);
@@ -42,15 +47,33 @@ export default function HomeScreen() {
       setLoading(false);
       setRefreshing(false);
     }
-  };
+  }, [fetchFeedPosts, feedType]);
 
   useEffect(() => {
-    getFeed();
-  }, []);
+    setLoading(true);
+    getFeed(feedType);
+  }, [feedType, getFeed]);
+
+  const loadMorePosts = async () => {
+    if (fetchingMore || !hasMore) return;
+    setFetchingMore(true);
+    try {
+      const nextPage = page + 1;
+      const data = await fetchFeedPosts(feedType, nextPage);
+      if (Array.isArray(data)) {
+        setPage(nextPage);
+        setHasMore(data.length === 20);
+      }
+    } catch (e) {
+      console.log('Error loading more:', e);
+    } finally {
+      setFetchingMore(false);
+    }
+  };
 
   const handleRefresh = () => {
     setRefreshing(true);
-    getFeed();
+    getFeed(feedType);
   };
 
   // Image attachment
@@ -285,6 +308,26 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {/* Tabs */}
+      <View style={styles.tabContainer}>
+        <TouchableOpacity
+          style={[styles.tab, feedType === 'following' && styles.activeTab]}
+          onPress={() => setFeedType('following')}
+        >
+          <Text style={[styles.tabText, feedType === 'following' && styles.activeTabText]}>
+            Feed posts
+          </Text>
+        </TouchableOpacity>
+        <TouchableOpacity
+          style={[styles.tab, feedType === 'all' && styles.activeTab]}
+          onPress={() => setFeedType('all')}
+        >
+          <Text style={[styles.tabText, feedType === 'all' && styles.activeTabText]}>
+            All posts
+          </Text>
+        </TouchableOpacity>
+      </View>
+
       {/* Feed List */}
       {loading ? (
         <View style={styles.centerContainer}>
@@ -300,8 +343,27 @@ export default function HomeScreen() {
           onRefresh={handleRefresh}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>Your feed is empty. Start following users!</Text>
+              <Text style={styles.emptyText}>
+                {feedType === 'following'
+                  ? 'Your feed is empty. Start following users!'
+                  : 'No posts yet. Be the first to post!'}
+              </Text>
             </View>
+          }
+          ListFooterComponent={
+            hasMore ? (
+              <TouchableOpacity
+                style={styles.loadMoreBtn}
+                onPress={loadMorePosts}
+                disabled={fetchingMore}
+              >
+                {fetchingMore ? (
+                  <ActivityIndicator size="small" color="#fff" />
+                ) : (
+                  <Text style={styles.loadMoreText}>Load More</Text>
+                )}
+              </TouchableOpacity>
+            ) : null
           }
         />
       )}
@@ -478,5 +540,43 @@ const styles = StyleSheet.create({
     color: '#718096',
     textAlign: 'center',
     fontSize: 15,
+  },
+  tabContainer: {
+    flexDirection: 'row',
+    borderBottomWidth: 1,
+    borderColor: '#2d3748',
+    backgroundColor: '#121212',
+  },
+  tab: {
+    flex: 1,
+    paddingVertical: 12,
+    alignItems: 'center',
+    borderBottomWidth: 2,
+    borderBottomColor: 'transparent',
+  },
+  activeTab: {
+    borderBottomColor: '#fff',
+  },
+  tabText: {
+    color: '#718096',
+    fontSize: 14,
+    fontWeight: 'bold',
+  },
+  activeTabText: {
+    color: '#fff',
+  },
+  loadMoreBtn: {
+    backgroundColor: '#2d3748',
+    paddingVertical: 12,
+    marginHorizontal: 16,
+    marginVertical: 16,
+    borderRadius: 10,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  loadMoreText: {
+    color: '#fff',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
