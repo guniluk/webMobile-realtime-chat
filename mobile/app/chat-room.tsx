@@ -21,6 +21,23 @@ import useUserStore from '../store/userStore';
 import useSocketStore from '../store/socketStore';
 import useMessageStore, { Message } from '../store/messageStore';
 
+const formatMessageTime = (createdAt: string) => {
+  const messageDate = new Date(createdAt);
+  const now = new Date();
+  const diffInMs = now.getTime() - messageDate.getTime();
+  const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+
+  if (diffInDays >= 1) {
+    return `${diffInDays}d`;
+  } else {
+    return messageDate.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+};
+
 export default function ChatRoomScreen() {
   const router = useRouter();
   const { user } = useUserStore();
@@ -73,12 +90,21 @@ export default function ChatRoomScreen() {
           return c;
         }),
       );
-    } catch (err) {
-      console.error(err);
     } finally {
       setLoading(false);
+      setTimeout(() => {
+        flatListRef.current?.scrollToEnd({ animated: false });
+      }, 100);
     }
   };
+
+  // Clean up selected conversation and messages when unmounting the chat room
+  useEffect(() => {
+    return () => {
+      setSelectedConversation(null);
+      setMessages([]);
+    };
+  }, [setSelectedConversation, setMessages]);
 
   useEffect(() => {
     fetchChatMessages();
@@ -97,6 +123,23 @@ export default function ChatRoomScreen() {
         apiFetch(`/api/messages/seen/${selectedConversation.userId}`, {
           method: 'PUT',
         });
+
+        // Update local conversations list
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c._id === message.conversationId) {
+              return {
+                ...c,
+                lastMessage: {
+                  text: message.text || 'sent an image',
+                  sender: message.sender,
+                  seen: true,
+                },
+              };
+            }
+            return c;
+          }),
+        );
       } else {
         triggerHaptic();
       }
@@ -106,6 +149,22 @@ export default function ChatRoomScreen() {
       if (selectedConversation.conversationId === conversationId) {
         setMessages((prev) =>
           prev.map((msg) => (!msg.seen ? { ...msg, seen: true } : msg)),
+        );
+
+        // Update local conversations list
+        setConversations((prev) =>
+          prev.map((c) => {
+            if (c._id === conversationId) {
+              return {
+                ...c,
+                lastMessage: {
+                  ...c.lastMessage,
+                  seen: true,
+                },
+              };
+            }
+            return c;
+          }),
         );
       }
     };
@@ -193,10 +252,7 @@ export default function ChatRoomScreen() {
 
   const renderMessageItem = ({ item }: { item: Message }) => {
     const isMe = item.sender === user?._id;
-    const timeString = new Date(item.createdAt).toLocaleTimeString([], {
-      hour: '2-digit',
-      minute: '2-digit',
-    });
+    const timeString = formatMessageTime(item.createdAt);
 
     return (
       <View style={[styles.msgWrapper, isMe ? styles.myMsgWrapper : styles.theirMsgWrapper]}>
@@ -208,11 +264,11 @@ export default function ChatRoomScreen() {
         </View>
         <View style={styles.msgFooter}>
           <Text style={styles.timeText}>{timeString}</Text>
-          {isMe && (
+          {isMe && item.seen && (
             <Ionicons
-              name={item.seen ? 'checkmark-done-sharp' : 'checkmark-sharp'}
+              name="checkmark-done-sharp"
               size={14}
-              color={item.seen ? '#3182ce' : '#718096'}
+              color="#3182ce"
               style={{ marginLeft: 2 }}
             />
           )}

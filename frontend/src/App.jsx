@@ -20,9 +20,7 @@ import useSocketStore from './store/socketStore';
 import useMessageStore from './store/messageStore';
 import { toaster } from './components/ui/toaster';
 
-const notificationAudio = new Audio(
-  'https://assets.mixkit.co/active_storage/sfx/2869/2869-84.wav',
-);
+const notificationAudio = new Audio('/notification.mp3');
 notificationAudio.volume = 0.5;
 
 function App() {
@@ -87,7 +85,9 @@ function App() {
         }
       }
 
-      playNotificationSound();
+      if (message.sender !== user._id) {
+        playNotificationSound();
+      }
 
       // 2. Toast alerts
       // Trigger 3-second toaster alert if user is NOT on the chat page OR not on the active chat room with the sender

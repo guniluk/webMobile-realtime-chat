@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 const useMessageStore = create((set) => ({
   conversations: [],
@@ -7,19 +7,20 @@ const useMessageStore = create((set) => ({
   setConversations: (conversations) =>
     set((state) => ({
       conversations:
-        typeof conversations === 'function'
+        typeof conversations === "function"
           ? conversations(state.conversations)
           : conversations,
     })),
-  setSelectedConversation: (selectedConversation) => set({ selectedConversation }),
+  setSelectedConversation: (selectedConversation) =>
+    set({ selectedConversation }),
   setMessages: (messages) =>
     set((state) => ({
       messages:
-        typeof messages === 'function' ? messages(state.messages) : messages,
+        typeof messages === "function" ? messages(state.messages) : messages,
     })),
   fetchConversations: async () => {
     try {
-      const res = await fetch('/api/messages/conversations');
+      const res = await fetch("/api/messages/conversations");
       const data = await res.json();
       if (!data.error && Array.isArray(data)) {
         set({ conversations: data });

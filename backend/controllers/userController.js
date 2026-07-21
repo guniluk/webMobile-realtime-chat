@@ -1,9 +1,9 @@
-import User from '../models/userModel.js';
-import Post from '../models/postModel.js';
-import bcrypt from 'bcryptjs';
-import generateTokenAndSetCookie from '../lib/generateTokenAndSetCookie.js';
-import cloudinary from '../lib/cloudinary.js';
-import mongoose from 'mongoose';
+import User from "../models/userModel.js";
+import Post from "../models/postModel.js";
+import bcrypt from "bcryptjs";
+import generateTokenAndSetCookie from "../lib/generateTokenAndSetCookie.js";
+import cloudinary from "../lib/cloudinary.js";
+import mongoose from "mongoose";
 
 // Signup User
 const signupUser = async (req, res) => {
@@ -11,12 +11,12 @@ const signupUser = async (req, res) => {
     const { name, email, username, password } = req.body;
 
     if (!name || !email || !username || !password) {
-      return res.status(400).json({ error: 'Please fill all fields' });
+      return res.status(400).json({ error: "Please fill all fields" });
     }
 
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
     if (userExists) {
-      return res.status(400).json({ error: 'User already exists' });
+      return res.status(400).json({ error: "User already exists" });
     }
 
     const salt = await bcrypt.genSalt(10);
@@ -43,11 +43,11 @@ const signupUser = async (req, res) => {
         token,
       });
     } else {
-      res.status(400).json({ error: 'Invalid user data' });
+      res.status(400).json({ error: "Invalid user data" });
     }
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in signupUser:', err.message);
+    console.error("Error in signupUser:", err.message);
   }
 };
 
@@ -57,17 +57,17 @@ const loginUser = async (req, res) => {
     const { username, password } = req.body;
 
     if (!username || !password) {
-      return res.status(400).json({ error: 'Please enter all fields' });
+      return res.status(400).json({ error: "Please enter all fields" });
     }
 
     const user = await User.findOne({ username });
     if (!user) {
-      return res.status(400).json({ error: 'Invalid username or password' });
+      return res.status(400).json({ error: "Invalid username or password" });
     }
 
     const isPasswordCorrect = await bcrypt.compare(password, user.password);
     if (!isPasswordCorrect) {
-      return res.status(400).json({ error: 'Invalid username or password' });
+      return res.status(400).json({ error: "Invalid username or password" });
     }
 
     // Unfreeze account if frozen
@@ -89,18 +89,18 @@ const loginUser = async (req, res) => {
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in loginUser:', err.message);
+    console.error("Error in loginUser:", err.message);
   }
 };
 
 // Logout User
 const logoutUser = async (req, res) => {
   try {
-    res.cookie('jwt', '', { maxAge: 1 });
-    res.status(200).json({ message: 'User logged out successfully' });
+    res.cookie("jwt", "", { maxAge: 1 });
+    res.status(200).json({ message: "User logged out successfully" });
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in logoutUser:', err.message);
+    console.error("Error in logoutUser:", err.message);
   }
 };
 
@@ -111,19 +111,19 @@ const getUserProfile = async (req, res) => {
   try {
     let user;
     if (mongoose.Types.ObjectId.isValid(query)) {
-      user = await User.findOne({ _id: query }).select('-password');
+      user = await User.findOne({ _id: query }).select("-password");
     } else {
-      user = await User.findOne({ username: query }).select('-password');
+      user = await User.findOne({ username: query }).select("-password");
     }
 
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: "User not found" });
     }
 
     res.status(200).json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in getUserProfile:', err.message);
+    console.error("Error in getUserProfile:", err.message);
   }
 };
 
@@ -137,11 +137,11 @@ const followUnfollowUser = async (req, res) => {
     if (id === req.user._id.toString()) {
       return res
         .status(400)
-        .json({ error: 'You cannot follow/unfollow yourself' });
+        .json({ error: "You cannot follow/unfollow yourself" });
     }
 
     if (!userToModify || !currentUser) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: "User not found" });
     }
 
     const isFollowing = currentUser.following.includes(id);
@@ -150,16 +150,16 @@ const followUnfollowUser = async (req, res) => {
       // Unfollow
       await User.findByIdAndUpdate(id, { $pull: { followers: req.user._id } });
       await User.findByIdAndUpdate(req.user._id, { $pull: { following: id } });
-      res.status(200).json({ message: 'User unfollowed successfully' });
+      res.status(200).json({ message: "User unfollowed successfully" });
     } else {
       // Follow
       await User.findByIdAndUpdate(id, { $push: { followers: req.user._id } });
       await User.findByIdAndUpdate(req.user._id, { $push: { following: id } });
-      res.status(200).json({ message: 'User followed successfully' });
+      res.status(200).json({ message: "User followed successfully" });
     }
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in followUnfollowUser:', err.message);
+    console.error("Error in followUnfollowUser:", err.message);
   }
 };
 
@@ -171,7 +171,7 @@ const updateUser = async (req, res) => {
   const userId = req.user._id;
   try {
     let user = await User.findById(userId);
-    if (!user) return res.status(404).json({ error: 'User not found' });
+    if (!user) return res.status(404).json({ error: "User not found" });
 
     if (req.params.id !== userId.toString()) {
       return res
@@ -183,20 +183,20 @@ const updateUser = async (req, res) => {
       if (password.length < 6) {
         return res
           .status(400)
-          .json({ error: 'Password must be at least 6 characters long' });
+          .json({ error: "Password must be at least 6 characters long" });
       }
       const salt = await bcrypt.genSalt(10);
       user.password = await bcrypt.hash(password, salt);
     }
 
-    if (profilePic && profilePic.startsWith('data:image')) {
+    if (profilePic && profilePic.startsWith("data:image")) {
       if (user.profilePic) {
         // delete previous image from cloudinary
-        const publicId = user.profilePic.split('/').pop().split('.')[0];
+        const publicId = user.profilePic.split("/").pop().split(".")[0];
         try {
           await cloudinary.uploader.destroy(publicId);
         } catch (e) {
-          console.log('Error destroying old image:', e);
+          console.log("Error destroying old image:", e);
         }
       }
       const uploadedResponse = await cloudinary.uploader.upload(profilePic);
@@ -213,14 +213,14 @@ const updateUser = async (req, res) => {
 
     // Update username & profilePic in replies of posts also
     await Post.updateMany(
-      { 'replies.userId': userId },
+      { "replies.userId": userId },
       {
         $set: {
-          'replies.$[elem].username': user.username,
-          'replies.$[elem].userProfilePic': user.profilePic,
+          "replies.$[elem].username": user.username,
+          "replies.$[elem].userProfilePic": user.profilePic,
         },
       },
-      { arrayFilters: [{ 'elem.userId': userId }] },
+      { arrayFilters: [{ "elem.userId": userId }] },
     );
 
     // omit password from response
@@ -229,7 +229,7 @@ const updateUser = async (req, res) => {
     res.status(200).json(user);
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in updateUser:', err.message);
+    console.error("Error in updateUser:", err.message);
   }
 };
 
@@ -238,7 +238,7 @@ const freezeAccount = async (req, res) => {
   try {
     const user = await User.findById(req.user._id);
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: "User not found" });
     }
 
     user.isFrozen = true;
@@ -247,7 +247,7 @@ const freezeAccount = async (req, res) => {
     res.status(200).json({ success: true });
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in freezeAccount:', err.message);
+    console.error("Error in freezeAccount:", err.message);
   }
 };
 
@@ -260,23 +260,23 @@ const searchUsers = async (req, res) => {
     if (!query || query.trim().length < 3) {
       return res
         .status(400)
-        .json({ error: 'Search query must be at least 3 characters long' });
+        .json({ error: "Search query must be at least 3 characters long" });
     }
 
     const users = await User.find({
       _id: { $ne: userId },
       $or: [
-        { username: { $regex: query, $options: 'i' } },
-        { name: { $regex: query, $options: 'i' } },
+        { username: { $regex: query, $options: "i" } },
+        { name: { $regex: query, $options: "i" } },
       ],
     })
-      .select('name username profilePic')
+      .select("name username profilePic")
       .limit(10);
 
     res.status(200).json(users);
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in searchUsers:', err.message);
+    console.error("Error in searchUsers:", err.message);
   }
 };
 
@@ -284,16 +284,64 @@ const searchUsers = async (req, res) => {
 const getFollowingList = async (req, res) => {
   try {
     const user = await User.findById(req.user._id).populate(
-      'following',
-      'name username profilePic',
+      "following",
+      "name username profilePic",
     );
     if (!user) {
-      return res.status(404).json({ error: 'User not found' });
+      return res.status(404).json({ error: "User not found" });
     }
     res.status(200).json(user.following);
   } catch (err) {
     res.status(500).json({ error: err.message });
-    console.error('Error in getFollowingList:', err.message);
+    console.error("Error in getFollowingList:", err.message);
+  }
+};
+
+// Get Suggested Users (randomly select up to 5 users excluding current user and people they follow)
+const getSuggestedUsers = async (req, res) => {
+  try {
+    const userId = req.user._id;
+
+    // Get users that current user is following
+    const currentUser = await User.findById(userId).select("following");
+    if (!currentUser) {
+      return res.status(404).json({ error: "User not found" });
+    }
+
+    // Exclude list: self + followed users
+    const excludeUsers = [userId, ...currentUser.following];
+
+    // MongoDB aggregate $sample to get random 5 users
+    const suggestedUsers = await User.aggregate([
+      {
+        $match: {
+          _id: {
+            $nin: excludeUsers.map((id) => new mongoose.Types.ObjectId(id)),
+          },
+          isFrozen: { $ne: true }, // Exclude frozen accounts
+        },
+      },
+      {
+        $sample: { size: 5 },
+      },
+      {
+        $project: {
+          password: 0,
+          email: 0,
+          following: 0,
+          followers: 0,
+          isFrozen: 0,
+          createdAt: 0,
+          updatedAt: 0,
+          __v: 0,
+        },
+      },
+    ]);
+
+    res.status(200).json(suggestedUsers);
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+    console.error("Error in getSuggestedUsers:", err.message);
   }
 };
 
@@ -307,4 +355,5 @@ export {
   freezeAccount,
   searchUsers,
   getFollowingList,
+  getSuggestedUsers,
 };

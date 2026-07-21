@@ -9,6 +9,7 @@ import {
   freezeAccount,
   searchUsers,
   getFollowingList,
+  getSuggestedUsers,
 } from '../controllers/userController.js';
 import protectRoute from '../middleware/protectRoute.js';
 
@@ -18,6 +19,7 @@ router.post('/signup', signupUser);
 router.post('/login', loginUser);
 router.post('/logout', logoutUser);
 router.get('/following', protectRoute, getFollowingList);
+router.get('/suggested', protectRoute, getSuggestedUsers);
 router.get('/search', protectRoute, searchUsers);
 router.get('/profile/:query', getUserProfile);
 router.put('/follow/:id', protectRoute, followUnfollowUser);

@@ -34,6 +34,54 @@ export default function HomeScreen() {
   const [postImage, setPostImage] = useState('');
   const [createLoading, setCreateLoading] = useState(false);
 
+  // Suggested Users states
+  const [suggestedUsers, setSuggestedUsers] = useState<any[]>([]);
+  const [loadingSuggested, setLoadingSuggested] = useState(true);
+
+  const fetchSuggested = async () => {
+    try {
+      const data = await apiFetch('/api/users/suggested');
+      if (Array.isArray(data)) {
+        setSuggestedUsers(data.map((u: any) => ({ ...u, following: false })));
+      }
+    } catch (err) {
+      console.log('Error fetching suggested users:', err);
+    } finally {
+      setLoadingSuggested(false);
+    }
+  };
+
+  useEffect(() => {
+    if (user) {
+      fetchSuggested();
+    }
+  }, [user]);
+
+  const handleFollowUnfollow = async (userId: string) => {
+    try {
+      const data = await apiFetch(`/api/users/follow/${userId}`, {
+        method: 'PUT',
+      });
+      if (data.error) {
+        Alert.alert('Error', data.error);
+        return;
+      }
+
+      setSuggestedUsers((prev) =>
+        prev.map((u) => {
+          if (u._id === userId) {
+            return { ...u, following: !u.following };
+          }
+          return u;
+        })
+      );
+
+      Alert.alert('Success', data.message || 'Follow status updated');
+    } catch (err) {
+      Alert.alert('Error', 'Failed to update follow status.');
+    }
+  };
+
   const getFeed = useCallback(async (type = feedType) => {
     try {
       setPage(1);
@@ -308,6 +356,57 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {/* Suggested Users Section (Horizontal Scroll) */}
+      {!loadingSuggested && suggestedUsers.length > 0 && (
+        <View style={styles.suggestedContainer}>
+          <Text style={styles.suggestedTitle}>Suggested for you</Text>
+          <FlatList
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            data={suggestedUsers}
+            keyExtractor={(item) => item._id}
+            contentContainerStyle={styles.suggestedList}
+            renderItem={({ item }) => (
+              <View style={styles.suggestedCard}>
+                <TouchableOpacity
+                  onPress={() =>
+                    router.push({ pathname: '/user-profile', params: { username: item.username } })
+                  }
+                  style={styles.suggestedUserLink}
+                >
+                  <Image
+                    source={{ uri: item.profilePic || 'https://via.placeholder.com/150' }}
+                    style={styles.suggestedAvatar}
+                  />
+                  <Text style={styles.suggestedUsername} numberOfLines={1}>
+                    {item.username}
+                  </Text>
+                  <Text style={styles.suggestedName} numberOfLines={1}>
+                    {item.name}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[
+                    styles.suggestedFollowBtn,
+                    item.following && styles.suggestedFollowingBtn,
+                  ]}
+                  onPress={() => handleFollowUnfollow(item._id)}
+                >
+                  <Text
+                    style={[
+                      styles.suggestedFollowText,
+                      item.following && styles.suggestedFollowingText,
+                    ]}
+                  >
+                    {item.following ? 'Unfollow' : 'Follow'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
+          />
+        </View>
+      )}
+
       {/* Tabs */}
       <View style={styles.tabContainer}>
         <TouchableOpacity
@@ -343,6 +442,12 @@ export default function HomeScreen() {
           onRefresh={handleRefresh}
           ListEmptyComponent={
             <View style={styles.emptyContainer}>
+              <Ionicons
+                name="document-text-outline"
+                size={48}
+                color="#718096"
+                style={{ marginBottom: 12 }}
+              />
               <Text style={styles.emptyText}>
                 {feedType === 'following'
                   ? 'Your feed is empty. Start following users!'
@@ -578,5 +683,76 @@ const styles = StyleSheet.create({
     color: '#fff',
     fontSize: 14,
     fontWeight: '600',
+  },
+  suggestedContainer: {
+    backgroundColor: '#1a1a1a',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderColor: '#2d3748',
+  },
+  suggestedTitle: {
+    color: '#fff',
+    fontSize: 13,
+    fontWeight: 'bold',
+    marginHorizontal: 16,
+    marginBottom: 10,
+  },
+  suggestedList: {
+    paddingHorizontal: 12,
+    gap: 10,
+  },
+  suggestedCard: {
+    backgroundColor: '#2d3748',
+    borderRadius: 12,
+    padding: 12,
+    alignItems: 'center',
+    width: 110,
+    borderWidth: 1,
+    borderColor: '#4a5568',
+  },
+  suggestedUserLink: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  suggestedAvatar: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    marginBottom: 6,
+    borderWidth: 1,
+    borderColor: '#718096',
+  },
+  suggestedUsername: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    width: '100%',
+  },
+  suggestedName: {
+    color: '#a0aec0',
+    fontSize: 9,
+    textAlign: 'center',
+    width: '100%',
+    marginTop: 1,
+  },
+  suggestedFollowBtn: {
+    backgroundColor: '#3182ce',
+    paddingVertical: 4,
+    paddingHorizontal: 12,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  suggestedFollowingBtn: {
+    backgroundColor: '#4a5568',
+  },
+  suggestedFollowText: {
+    color: '#fff',
+    fontSize: 10,
+    fontWeight: 'bold',
+  },
+  suggestedFollowingText: {
+    color: '#cbd5e0',
   },
 });

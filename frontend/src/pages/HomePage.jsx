@@ -11,6 +11,7 @@ import {
   Spinner,
 } from '@chakra-ui/react';
 import { FaImage } from 'react-icons/fa';
+import { RiArticleLine } from 'react-icons/ri';
 import { useColorMode } from '../components/ui/color-mode';
 import usePostStore from '../store/postStore';
 import useUserStore from '../store/userStore';
@@ -18,6 +19,7 @@ import PostItem from '../components/PostItem';
 import { toaster } from '../components/ui/toaster';
 import { mapPostForUI } from '../utils/postMapper';
 import { readFileAsDataURL } from '../utils/fileUtils';
+import SuggestedUsers from '../components/SuggestedUsers';
 
 const HomePage = () => {
   const { colorMode } = useColorMode();
@@ -35,6 +37,69 @@ const HomePage = () => {
   const [page, setPage] = useState(1);
   const [hasMore, setHasMore] = useState(true);
   const [fetchingMore, setFetchingMore] = useState(false);
+
+  // Suggested Users state and fetch
+  const [suggestedUsers, setSuggestedUsers] = useState([]);
+  const [loadingSuggested, setLoadingSuggested] = useState(true);
+
+  useEffect(() => {
+    const fetchSuggested = async () => {
+      try {
+        const res = await fetch('/api/users/suggested');
+        const data = await res.json();
+        if (data.error) {
+          throw new Error(data.error);
+        }
+        setSuggestedUsers(data.map((u) => ({ ...u, following: false })));
+      } catch (err) {
+        console.error('Error fetching suggested users:', err);
+      } finally {
+        setLoadingSuggested(false);
+      }
+    };
+    if (user) {
+      fetchSuggested();
+    }
+  }, [user]);
+
+  const handleFollowUnfollowSuggested = async (userId) => {
+    try {
+      const res = await fetch(`/api/users/follow/${userId}`, {
+        method: 'PUT',
+      });
+      const data = await res.json();
+      if (data.error) {
+        toaster.create({
+          title: 'Error',
+          description: data.error,
+          type: 'error',
+        });
+        return;
+      }
+
+      toaster.create({
+        title: 'Success',
+        description: data.message,
+        type: 'success',
+      });
+
+      setSuggestedUsers((prev) =>
+        prev.map((u) => {
+          if (u._id === userId) {
+            return { ...u, following: !u.following };
+          }
+          return u;
+        })
+      );
+    } catch (err) {
+      console.error(err);
+      toaster.create({
+        title: 'Error',
+        description: 'Failed to update follow status.',
+        type: 'error',
+      });
+    }
+  };
 
   useEffect(() => {
     const getFeed = async () => {
@@ -139,18 +204,31 @@ const HomePage = () => {
     }
   };
 
+  const hasSuggested = !loadingSuggested && suggestedUsers.length > 0;
+
   return (
     <Flex
-      gap={10}
+      gap={8}
       w="full"
-      maxW="4xl"
+      maxW={hasSuggested ? '6xl' : '4xl'}
       mx="auto"
       px={4}
       py={6}
       direction={{ base: 'column', md: 'row' }}
     >
       {/* Left Block: Create Post & Feed Posts */}
-      <VStack gap={4} flex={2} w="full" alignItems="stretch">
+      <VStack gap={4} flex={hasSuggested ? 3.2 : 1} w="full" alignItems="stretch">
+        {/* Mobile Suggested Users Carousel (visible only on mobile) */}
+        {hasSuggested && (
+          <Box display={{ base: 'block', md: 'none' }} w="full">
+            <SuggestedUsers
+              users={suggestedUsers}
+              loading={loadingSuggested}
+              handleFollowUnfollow={handleFollowUnfollowSuggested}
+              variant="horizontal"
+            />
+          </Box>
+        )}
         {/* Create Post Form */}
         <Box
           p={4}
@@ -324,12 +402,15 @@ const HomePage = () => {
             <Spinner size="lg" />
           </Flex>
         ) : posts.length === 0 ? (
-          <Box py={10} textAlign="center">
-            <Text color="fg.muted" fontSize="md">
-              {feedType === 'following'
-                ? "No posts in your feed yet. Start following people!"
-                : "No posts yet. Be the first one to write a post!"}
-            </Text>
+          <Box py={10} textAlign="center" w="full">
+            <VStack gap={3} align="center" justify="center">
+              <RiArticleLine size={48} style={{ color: 'gray' }} />
+              <Text color="fg.muted" fontSize="md">
+                {feedType === 'following'
+                  ? "No posts in your feed yet. Start following people!"
+                  : "No posts yet. Be the first one to write a post!"}
+              </Text>
+            </VStack>
           </Box>
         ) : (
           <VStack gap={4} w="full">
@@ -361,6 +442,23 @@ const HomePage = () => {
           </VStack>
         )}
       </VStack>
+
+      {/* Right Block: Suggested Users Sidebar (visible only on desktop) */}
+      {hasSuggested && (
+        <Box
+          flex={1.5}
+          display={{ base: 'none', md: 'block' }}
+          maxW="320px"
+          w="full"
+        >
+          <SuggestedUsers
+            users={suggestedUsers}
+            loading={loadingSuggested}
+            handleFollowUnfollow={handleFollowUnfollowSuggested}
+            variant="vertical"
+          />
+        </Box>
+      )}
     </Flex>
   );
 };

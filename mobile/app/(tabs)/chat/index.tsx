@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
+import { useFocusEffect } from 'expo-router';
 import {
   StyleSheet,
   Text,
@@ -20,12 +21,21 @@ import useMessageStore, { Conversation } from '../../../store/messageStore';
 export default function ChatListScreen() {
   const router = useRouter();
   const { user } = useUserStore();
-  const { onlineUsers } = useSocketStore();
+  const { socket, onlineUsers } = useSocketStore();
   const {
     conversations,
     setConversations,
     setSelectedConversation,
+    setMessages,
   } = useMessageStore();
+
+  // Reset selected conversation whenever this screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      setSelectedConversation(null);
+      setMessages([]);
+    }, [setSelectedConversation, setMessages]),
+  );
 
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -50,6 +60,62 @@ export default function ChatListScreen() {
       fetchConversationsList();
     }
   }, [user]);
+
+  // Listen for socket events to update conversations list in real-time
+  useEffect(() => {
+    if (!socket || !user) return;
+
+    const handleNewMessage = (message: any) => {
+      setConversations((prev) => {
+        if (!Array.isArray(prev)) return [];
+        const hasConv = prev.some((c) => c._id === message.conversationId);
+        if (hasConv) {
+          return prev.map((conv) => {
+            if (conv._id === message.conversationId) {
+              return {
+                ...conv,
+                lastMessage: {
+                  text: message.text || 'sent an image',
+                  sender: message.sender,
+                  seen: false,
+                },
+              };
+            }
+            return conv;
+          });
+        } else {
+          fetchConversationsList();
+          return prev;
+        }
+      });
+    };
+
+    const handleMessagesSeen = ({ conversationId }: { conversationId: string }) => {
+      setConversations((prev) => {
+        if (!Array.isArray(prev)) return [];
+        return prev.map((conv) => {
+          if (conv._id === conversationId) {
+            return {
+              ...conv,
+              lastMessage: {
+                ...conv.lastMessage,
+                seen: true,
+              },
+            };
+          }
+          return conv;
+        });
+      });
+    };
+
+    socket.on('newMessage', handleNewMessage);
+    socket.on('messagesSeen', handleMessagesSeen);
+
+    return () => {
+      socket.off('newMessage', handleNewMessage);
+      socket.off('messagesSeen', handleMessagesSeen);
+    };
+  }, [socket, user]);
 
   const handleSearchUser = async () => {
     if (!searchTerm.trim()) return;
@@ -279,7 +345,7 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#3182ce',
+    backgroundColor: '#e53e3e',
     marginHorizontal: 10,
   },
   centerContainer: {

@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import io from 'socket.io-client';
+import { create } from "zustand";
+import io from "socket.io-client";
 
 const useSocketStore = create((set, get) => ({
   socket: null,
@@ -7,7 +7,7 @@ const useSocketStore = create((set, get) => ({
 
   connectSocket: (userId) => {
     const socketUrl =
-      import.meta.env.MODE === 'production' ? '/' : 'http://localhost:3000';
+      import.meta.env.MODE === "production" ? "/" : "http://localhost:3000";
 
     // Disconnect existing socket first
     if (get().socket) {
@@ -18,7 +18,7 @@ const useSocketStore = create((set, get) => ({
       query: { userId },
     });
 
-    socket.on('getOnlineUsers', (users) => {
+    socket.on("getOnlineUsers", (users) => {
       set({ onlineUsers: users });
     });
 

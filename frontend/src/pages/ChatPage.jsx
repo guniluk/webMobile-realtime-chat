@@ -19,6 +19,23 @@ import useMessageStore from '../store/messageStore';
 import { toaster } from '../components/ui/toaster';
 import { readFileAsDataURL } from '../utils/fileUtils';
 
+const formatMessageTime = (createdAt) => {
+  const messageDate = new Date(createdAt);
+  const now = new Date();
+  const diffInMs = now.getTime() - messageDate.getTime();
+  const diffInDays = Math.floor(diffInMs / (1000 * 60 * 60 * 24));
+
+  if (diffInDays >= 1) {
+    return `${diffInDays}d`;
+  } else {
+    return messageDate.toLocaleTimeString('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true,
+    });
+  }
+};
+
 const ChatPage = () => {
   const { user } = useUserStore();
   const { onlineUsers } = useSocketStore();
@@ -71,10 +88,40 @@ const ChatPage = () => {
   const fileInputRef = useRef(null);
   const messageEndRef = useRef(null);
 
-  // Scroll to bottom on new message
+  // Scroll to bottom helper
+  const scrollToBottom = (behavior = 'auto') => {
+    messageEndRef.current?.scrollIntoView({ behavior });
+  };
+
+  // Scroll to bottom when conversation changes or loading finishes (instant scroll)
   useEffect(() => {
-    messageEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    if (selectedConversation && !loadingMessages) {
+      const timer = setTimeout(() => {
+        scrollToBottom('auto');
+      }, 50);
+      return () => clearTimeout(timer);
+    }
+  }, [selectedConversation, loadingMessages]);
+
+  // Scroll to bottom when messages update (smooth scroll for new messages)
+  useEffect(() => {
+    if (messages.length > 0) {
+      const timer = setTimeout(() => {
+        scrollToBottom('smooth');
+      }, 50);
+      return () => clearTimeout(timer);
+    }
   }, [messages]);
+
+  // Reset selected conversation on page mount and unmount
+  useEffect(() => {
+    setSelectedConversation(null);
+    setMessages([]);
+    return () => {
+      setSelectedConversation(null);
+      setMessages([]);
+    };
+  }, [setSelectedConversation, setMessages]);
 
   // Fetch Conversations list
   useEffect(() => {
@@ -475,9 +522,14 @@ const ChatPage = () => {
                       />
                     </Box>
                     {isUnseen && (
-                      <Box color="blue.500" mx={1}>
-                        <FaPaperPlane size={14} />
-                      </Box>
+                      <Box
+                        w="8px"
+                        h="8px"
+                        borderRadius="full"
+                        bg="red.500"
+                        mx={2}
+                        shadow="0 0 6px var(--chakra-colors-red-500)"
+                      />
                     )}
                     <VStack flex={1} alignItems="flex-start" gap={0}>
                       <Text fontWeight="bold" fontSize="sm">
@@ -616,15 +668,12 @@ const ChatPage = () => {
                           {/* Seen receipt and time */}
                           <HStack gap={1} alignSelf={isMe ? 'flex-end' : 'flex-start'}>
                             <Text fontSize="10px" color="fg.muted">
-                              {new Date(msg.createdAt).toLocaleTimeString([], {
-                                hour: '2-digit',
-                                minute: '2-digit',
-                              })}
+                              {formatMessageTime(msg.createdAt)}
                             </Text>
-                            {isMe && (
+                            {isMe && msg.seen && (
                               <Icon
                                 as={IoCheckmarkDoneSharp}
-                                color={msg.seen ? 'blue.400' : 'gray.400'}
+                                color="blue.400"
                                 boxSize="12px"
                               />
                             )}
@@ -699,8 +748,69 @@ const ChatPage = () => {
             </Box>
           </Flex>
         ) : (
-          <Flex justify="center" align="center" h="full" direction="column" gap={2}>
-            <Text color="fg.muted">Select a conversation to start chatting.</Text>
+          <Flex justify="center" align="center" h="full" direction="column" gap={4} p={6}>
+            <style>{`
+              @keyframes bubbleFloat1 {
+                0% { transform: translateY(0px) rotate(-2deg); }
+                50% { transform: translateY(-8px) rotate(0deg); }
+                100% { transform: translateY(0px) rotate(-2deg); }
+              }
+              @keyframes bubbleFloat2 {
+                0% { transform: translateY(0px) rotate(3deg); }
+                50% { transform: translateY(-12px) rotate(1deg); }
+                100% { transform: translateY(0px) rotate(3deg); }
+              }
+            `}</style>
+            
+            <Box position="relative" w="200px" h="130px" mb={4}>
+              {/* First speech bubble (Left-top, blue) */}
+              <Box
+                position="absolute"
+                top="10px"
+                left="10px"
+                bg="blue.500"
+                color="white"
+                px={4}
+                py={2.5}
+                borderRadius="2xl"
+                borderBottomLeftRadius="xs"
+                fontSize="sm"
+                fontWeight="bold"
+                shadow="md"
+                animation="bubbleFloat1 3s ease-in-out infinite"
+              >
+                우리 대화해요! 💬
+              </Box>
+
+              {/* Second speech bubble (Right-bottom, light blue) */}
+              <Box
+                position="absolute"
+                bottom="10px"
+                right="10px"
+                bg="blue.100"
+                color="blue.800"
+                px={4}
+                py={2.5}
+                borderRadius="2xl"
+                borderBottomRightRadius="xs"
+                fontSize="sm"
+                fontWeight="bold"
+                shadow="md"
+                animation="bubbleFloat2 3.5s ease-in-out infinite"
+                style={{ animationDelay: '0.5s' }}
+              >
+                좋아요, 누구랑 할까요? 😊
+              </Box>
+            </Box>
+
+            <VStack gap={1} textAlign="center">
+              <Text fontSize="lg" fontWeight="bold" color="fg">
+                대화를 시작해보세요
+              </Text>
+              <Text color="fg.muted" fontSize="sm" maxW="300px">
+                왼쪽 대화 목록에서 상대를 선택하거나 검색창을 통해 새로운 대화 상대를 찾아보세요.
+              </Text>
+            </VStack>
           </Flex>
         )}
       </Box>
