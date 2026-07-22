@@ -1,5 +1,5 @@
 import { create } from 'zustand';
-import io, { Socket } from 'socket.io-client';
+import { io, Socket } from 'socket.io-client';
 import { SOCKET_URL } from '../constants/api';
 
 interface SocketState {

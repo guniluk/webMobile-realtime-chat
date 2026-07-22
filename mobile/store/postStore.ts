@@ -26,14 +26,51 @@ interface Post {
 
 interface PostState {
   posts: Post[];
-  setPosts: (posts: Post[]) => void;
+  setPosts: (posts: Post[] | ((prev: Post[]) => Post[])) => void;
+  updatePostReplies: (postId: string, newReply: Reply) => void;
+  updatePostLikes: (postId: string, userId: string) => void;
+  removePost: (postId: string) => void;
   fetchFeedPosts: (feedType?: string, page?: number, limit?: number) => Promise<Post[]>;
   fetchUserPosts: (username: string) => Promise<Post[]>;
 }
 
 const usePostStore = create<PostState>((set) => ({
   posts: [],
-  setPosts: (posts) => set({ posts }),
+  setPosts: (postsOrFn) =>
+    set((state) => ({
+      posts: typeof postsOrFn === 'function' ? postsOrFn(state.posts) : postsOrFn,
+    })),
+  updatePostReplies: (postId, newReply) =>
+    set((state) => ({
+      posts: state.posts.map((p) => {
+        if (p._id === postId) {
+          return {
+            ...p,
+            replies: [...p.replies, newReply],
+          };
+        }
+        return p;
+      }),
+    })),
+  updatePostLikes: (postId, userId) =>
+    set((state) => ({
+      posts: state.posts.map((p) => {
+        if (p._id === postId) {
+          const isLiked = p.likes.includes(userId);
+          return {
+            ...p,
+            likes: isLiked
+              ? p.likes.filter((id) => id !== userId)
+              : [...p.likes, userId],
+          };
+        }
+        return p;
+      }),
+    })),
+  removePost: (postId) =>
+    set((state) => ({
+      posts: state.posts.filter((p) => p._id !== postId),
+    })),
   fetchFeedPosts: async (feedType = 'all', page = 1, limit = 20) => {
     try {
       const data = await apiFetch(`/api/posts/feed?feedType=${feedType}&page=${page}&limit=${limit}`);

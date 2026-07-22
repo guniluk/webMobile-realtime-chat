@@ -1,27 +1,34 @@
 import { Tabs } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
-import { useColorScheme } from 'react-native';
+import { useThemeColors } from '../../constants/theme';
+import ThemeToggleButton from '../../components/ThemeToggleButton';
 
 export default function TabLayout() {
+  const colors = useThemeColors();
+
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: '#3182ce',
-        tabBarInactiveTintColor: '#a0aec0',
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textSubtle,
         tabBarStyle: {
-          backgroundColor: '#1a202c',
-          borderTopColor: '#2d3748',
-          height: 60,
-          paddingBottom: 8,
+          backgroundColor: colors.card,
+          borderTopColor: colors.border,
+          height: 64,
+          paddingBottom: 10,
           paddingTop: 8,
         },
         headerStyle: {
-          backgroundColor: '#1a202c',
+          backgroundColor: colors.card,
+          shadowColor: 'transparent',
+          elevation: 0,
         },
-        headerTintColor: '#fff',
+        headerTintColor: colors.text,
         headerTitleStyle: {
-          fontWeight: 'bold',
+          fontWeight: '700',
+          fontSize: 18,
         },
+        headerRight: () => <ThemeToggleButton style={{ marginRight: 16 }} />,
       }}
     >
       <Tabs.Screen
@@ -47,7 +54,7 @@ export default function TabLayout() {
       <Tabs.Screen
         name="profile"
         options={{
-          title: 'Profile',
+          title: 'Settings & Profile',
           tabBarLabel: 'Profile',
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={24} color={color} />

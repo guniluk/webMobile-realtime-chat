@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -8,12 +8,15 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Alert,
+  Platform,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
 import { apiFetch } from '../lib/api';
+import { triggerHaptic, getAvatarSource } from '../lib/utils';
+import { useThemeColors } from '../constants/theme';
 import useUserStore from '../store/userStore';
-import { Post } from '../store/postStore';
+import usePostStore, { Post } from '../store/postStore';
+import { PostCard } from '../components/PostCard';
 
 interface ProfileUser {
   _id: string;
@@ -29,7 +32,9 @@ interface ProfileUser {
 export default function UserProfileScreen() {
   const router = useRouter();
   const { username } = useLocalSearchParams();
-  const { user } = useUserStore();
+  const { user, toggleFollowInStore } = useUserStore();
+  const { updatePostLikes } = usePostStore();
+  const colors = useThemeColors();
 
   const [profileUser, setProfileUser] = useState<ProfileUser | null>(null);
   const [posts, setPosts] = useState<Post[]>([]);
@@ -38,7 +43,7 @@ export default function UserProfileScreen() {
   const [followLoading, setFollowLoading] = useState(false);
   const [isFollowing, setIsFollowing] = useState(false);
 
-  const fetchProfileAndPosts = async () => {
+  const fetchProfileAndPosts = useCallback(async () => {
     try {
       setLoading(true);
       const userData = await apiFetch(`/api/users/profile/${username}`);
@@ -50,7 +55,6 @@ export default function UserProfileScreen() {
       setIsFollowing(userData.followers.includes(user?._id || ''));
       setLoading(false);
 
-      // Fetch posts
       setLoadingPosts(true);
       const postsData = await apiFetch(`/api/posts/user/${username}`);
       if (Array.isArray(postsData)) {
@@ -62,16 +66,17 @@ export default function UserProfileScreen() {
       setLoading(false);
       setLoadingPosts(false);
     }
-  };
+  }, [username, user?._id]);
 
   useEffect(() => {
     if (username) {
       fetchProfileAndPosts();
     }
-  }, [username]);
+  }, [username, fetchProfileAndPosts]);
 
-  const handleFollowToggle = async () => {
+  const handleFollowToggle = useCallback(async () => {
     if (!profileUser || !user) return;
+    triggerHaptic('light');
     setFollowLoading(true);
 
     try {
@@ -83,104 +88,76 @@ export default function UserProfileScreen() {
         return;
       }
 
-      setIsFollowing(!isFollowing);
-      // Local sync followers list count
-      setProfileUser({
-        ...profileUser,
-        followers: isFollowing
-          ? profileUser.followers.filter((id) => id !== user._id)
-          : [...profileUser.followers, user._id],
-      });
+      toggleFollowInStore(profileUser._id);
+      setIsFollowing((prev) => !prev);
+      setProfileUser((prev) =>
+        prev
+          ? {
+              ...prev,
+              followers: isFollowing
+                ? prev.followers.filter((id) => id !== user._id)
+                : [...prev.followers, user._id],
+            }
+          : null
+      );
     } catch (e) {
       console.log(e);
     } finally {
       setFollowLoading(false);
     }
-  };
+  }, [profileUser, user, isFollowing, toggleFollowInStore]);
 
-  const handleToggleLike = async (postId: string) => {
-    try {
-      const data = await apiFetch(`/api/posts/like/${postId}`, {
-        method: 'PUT',
-      });
-      if (data.error) return;
+  const handleToggleLike = useCallback(
+    async (postId: string) => {
+      triggerHaptic('light');
+      try {
+        const data = await apiFetch(`/api/posts/like/${postId}`, {
+          method: 'PUT',
+        });
+        if (data.error) return;
 
-      setPosts(
-        posts.map((p) => {
-          if (p._id === postId) {
-            const liked = p.likes.includes(user?._id || '');
-            return {
-              ...p,
-              likes: liked
-                ? p.likes.filter((id) => id !== user?._id)
-                : [...p.likes, user?._id || ''],
-            };
-          }
-          return p;
-        }),
-      );
-    } catch (e) {
-      console.log(e);
-    }
-  };
+        setPosts((prevPosts) =>
+          prevPosts.map((p) => {
+            if (p._id === postId) {
+              const liked = p.likes.includes(user?._id || '');
+              return {
+                ...p,
+                likes: liked
+                  ? p.likes.filter((id) => id !== user?._id)
+                  : [...p.likes, user?._id || ''],
+              };
+            }
+            return p;
+          })
+        );
 
-  const renderPostItem = ({ item }: { item: Post }) => {
-    const liked = item.likes.includes(user?._id || '');
-    const isReplied = item.replies && item.replies.some(r => r.userId === user?._id || r.username === user?.username);
+        if (user?._id) {
+          updatePostLikes(postId, user._id);
+        }
+      } catch (e) {
+        console.log(e);
+      }
+    },
+    [user?._id, updatePostLikes]
+  );
 
-    return (
-      <TouchableOpacity
-        style={styles.postCard}
-        activeOpacity={0.9}
-        onPress={() => router.push({ pathname: '/post-detail', params: { pid: item._id } })}
-      >
-        <View style={styles.postHeader}>
-          <Image source={{ uri: profileUser?.profilePic || 'https://via.placeholder.com/150' }} style={styles.avatarMini} />
-          <View style={styles.headerInfoMini}>
-            <Text style={styles.usernameMini}>{profileUser?.username}</Text>
-            <Text style={styles.timeTextMini}>{new Date(item.createdAt).toLocaleDateString()}</Text>
-          </View>
-        </View>
-
-        <Text style={styles.content}>{item.content}</Text>
-
-        {item.postImage && (
-          <Image source={{ uri: item.postImage }} style={styles.postImage} resizeMode="cover" />
-        )}
-
-        <View style={styles.actionRow}>
-          <TouchableOpacity style={styles.actionBtn} onPress={() => router.push({ pathname: '/post-detail', params: { pid: item._id } })}>
-            <Ionicons
-              name={isReplied ? 'chatbubble' : 'chatbubble-outline'}
-              size={18}
-              color={isReplied ? '#3182ce' : '#a0aec0'}
-            />
-            <Text style={[styles.actionText, isReplied && { color: '#3182ce' }]}>{item.replies.length}</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity onPress={() => handleToggleLike(item._id)} style={styles.actionBtn}>
-            <Ionicons name={liked ? 'heart' : 'heart-outline'} size={20} color={liked ? '#e53e3e' : '#a0aec0'} />
-            <Text style={[styles.actionText, liked && { color: '#e53e3e' }]}>
-              {item.likes.length}
-            </Text>
-          </TouchableOpacity>
-        </View>
-      </TouchableOpacity>
-    );
-  };
+  const renderPostItem = useCallback(
+    ({ item }: { item: Post }) => <PostCard item={item} onToggleLike={handleToggleLike} />,
+    [handleToggleLike]
+  );
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color="#3182ce" />
+      <View style={[styles.centerContainer, { backgroundColor: colors.bg }]}>
+        <ActivityIndicator size="large" color={colors.primary} />
       </View>
     );
   }
 
   if (!profileUser) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={{ color: '#718096' }}>User profile not found.</Text>
+      <View style={[styles.centerContainer, { backgroundColor: colors.bg }]}>
+        <Text style={{ color: colors.textSubtle }}>User profile not found.</Text>
       </View>
     );
   }
@@ -188,59 +165,62 @@ export default function UserProfileScreen() {
   const isMe = user?._id === profileUser._id;
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: colors.bg }]}>
       <FlatList
         data={posts}
         renderItem={renderPostItem}
         keyExtractor={(item) => item._id}
         contentContainerStyle={styles.listContainer}
+        initialNumToRender={8}
+        maxToRenderPerBatch={8}
+        windowSize={10}
+        removeClippedSubviews={Platform.OS === 'android'}
         ListHeaderComponent={
-          <View style={styles.profileHeader}>
+          <View style={[styles.profileHeader, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <View style={styles.profileMeta}>
               <View style={{ flex: 1 }}>
-                <Text style={styles.name}>{profileUser.name}</Text>
-                <Text style={styles.usernameHeader}>@{profileUser.username}</Text>
-                <Text style={styles.bio}>{profileUser.bio || 'No bio yet.'}</Text>
+                <Text style={[styles.name, { color: colors.text }]}>{profileUser.name}</Text>
+                <Text style={[styles.usernameHeader, { color: colors.textMuted }]}>@{profileUser.username}</Text>
+                <Text style={[styles.bio, { color: colors.textSub }]}>{profileUser.bio || 'No bio yet.'}</Text>
               </View>
-              <Image source={{ uri: profileUser.profilePic || 'https://via.placeholder.com/150' }} style={styles.profileAvatar} />
+              <Image source={getAvatarSource(profileUser.profilePic)} style={[styles.profileAvatar, { borderColor: colors.borderSub }]} />
             </View>
 
             <View style={styles.followStats}>
-              <Text style={styles.statsText}>{profileUser.followers.length} followers</Text>
-              <View style={styles.dot} />
-              <Text style={styles.statsText}>{profileUser.following.length} following</Text>
+              <Text style={[styles.statsText, { color: colors.textSubtle }]}>{profileUser.followers.length} followers</Text>
+              <View style={[styles.dot, { backgroundColor: colors.textSubtle }]} />
+              <Text style={[styles.statsText, { color: colors.textSubtle }]}>{profileUser.following.length} following</Text>
             </View>
 
-            {/* Follow / Unfollow / Edit profile action */}
             {isMe ? (
-              <TouchableOpacity style={styles.editBtn} onPress={() => router.push('/profile')}>
-                <Text style={styles.editBtnText}>Edit Profile</Text>
+              <TouchableOpacity style={[styles.editBtn, { borderColor: colors.borderSub }]} onPress={() => router.push('/profile')}>
+                <Text style={[styles.editBtnText, { color: colors.text }]}>Edit Profile</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                style={[styles.followBtn, isFollowing && styles.unfollowBtn]}
+                style={[styles.followBtn, { backgroundColor: colors.primary }, isFollowing && { backgroundColor: colors.borderSub }]}
                 onPress={handleFollowToggle}
                 disabled={followLoading}
               >
                 {followLoading ? (
-                  <ActivityIndicator color={isFollowing ? '#fff' : '#121212'} size="small" />
+                  <ActivityIndicator color={isFollowing ? '#FFF' : '#121212'} size="small" />
                 ) : (
-                  <Text style={[styles.followBtnText, isFollowing && styles.unfollowBtnText]}>
+                  <Text style={[styles.followBtnText, isFollowing && { color: colors.textMuted }]}>
                     {isFollowing ? 'Unfollow' : 'Follow'}
                   </Text>
                 )}
               </TouchableOpacity>
             )}
 
-            <Text style={styles.threadsTitle}>Threads</Text>
+            <Text style={[styles.threadsTitle, { color: colors.text }]}>Posts ({posts.length})</Text>
           </View>
         }
         ListEmptyComponent={
           loadingPosts ? (
-            <ActivityIndicator size="small" color="#3182ce" style={{ marginTop: 20 }} />
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginTop: 20 }} />
           ) : (
             <View style={styles.emptyContainer}>
-              <Text style={styles.emptyText}>This user has no posts yet.</Text>
+              <Text style={[styles.emptyText, { color: colors.textSubtle }]}>This user has no posts yet.</Text>
             </View>
           )
         }
@@ -252,7 +232,6 @@ export default function UserProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
   },
   centerContainer: {
     flex: 1,
@@ -260,10 +239,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   profileHeader: {
-    backgroundColor: '#1a1a1a',
     padding: 20,
     borderBottomWidth: 1,
-    borderColor: '#2d3748',
   },
   profileMeta: {
     flexDirection: 'row',
@@ -272,17 +249,14 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   name: {
-    color: '#fff',
     fontSize: 24,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   usernameHeader: {
-    color: '#a0aec0',
     fontSize: 14,
     marginTop: 4,
   },
   bio: {
-    color: '#cbd5e0',
     fontSize: 15,
     marginTop: 10,
     lineHeight: 22,
@@ -292,7 +266,6 @@ const styles = StyleSheet.create({
     height: 84,
     borderRadius: 42,
     borderWidth: 2,
-    borderColor: '#4a5568',
   },
   followStats: {
     flexDirection: 'row',
@@ -301,122 +274,49 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   statsText: {
-    color: '#718096',
     fontSize: 14,
   },
   dot: {
     width: 3,
     height: 3,
     borderRadius: 1.5,
-    backgroundColor: '#718096',
   },
   editBtn: {
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#4a5568',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
     marginTop: 16,
   },
   editBtnText: {
-    color: '#fff',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   followBtn: {
-    backgroundColor: '#3182ce',
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 10,
     alignItems: 'center',
     marginTop: 16,
   },
-  unfollowBtn: {
-    backgroundColor: '#4a5568',
-  },
   followBtnText: {
-    color: '#fff',
+    color: '#FFF',
     fontSize: 14,
-    fontWeight: 'bold',
-  },
-  unfollowBtnText: {
-    color: '#fff',
+    fontWeight: '700',
   },
   threadsTitle: {
-    color: '#fff',
     fontSize: 16,
-    fontWeight: 'bold',
+    fontWeight: '700',
     marginTop: 24,
   },
   listContainer: {
     paddingBottom: 24,
-  },
-  postCard: {
-    backgroundColor: '#1a1a1a',
-    marginHorizontal: 12,
-    marginVertical: 6,
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#2d3748',
-  },
-  postHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    marginBottom: 10,
-  },
-  avatarMini: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-  },
-  headerInfoMini: {
-    flex: 1,
-  },
-  usernameMini: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  timeTextMini: {
-    color: '#718096',
-    fontSize: 11,
-  },
-  content: {
-    color: '#e2e8f0',
-    fontSize: 14,
-    lineHeight: 20,
-    marginBottom: 10,
-  },
-  postImage: {
-    width: '100%',
-    height: 180,
-    borderRadius: 10,
-    marginBottom: 10,
-  },
-  actionRow: {
-    flexDirection: 'row',
-    gap: 16,
-    borderTopWidth: 0.5,
-    borderColor: '#2d3748',
-    paddingTop: 8,
-  },
-  actionBtn: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 4,
-  },
-  actionText: {
-    color: '#a0aec0',
-    fontSize: 12,
   },
   emptyContainer: {
     padding: 40,
     alignItems: 'center',
   },
   emptyText: {
-    color: '#718096',
     textAlign: 'center',
     fontSize: 14,
   },

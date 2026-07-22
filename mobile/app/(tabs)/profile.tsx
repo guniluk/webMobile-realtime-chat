@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   StyleSheet,
   Text,
@@ -12,15 +12,18 @@ import {
   KeyboardAvoidingView,
   Platform,
 } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useRouter, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { apiFetch } from '../../lib/api';
+import { triggerHaptic, getAvatarSource } from '../../lib/utils';
+import { useThemeColors } from '../../constants/theme';
 import useUserStore from '../../store/userStore';
 
 export default function ProfileScreen() {
   const router = useRouter();
-  const { user, setUser, logout } = useUserStore();
+  const { user, setUser, logout, toggleFollowInStore } = useUserStore();
+  const colors = useThemeColors();
 
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
@@ -35,28 +38,43 @@ export default function ProfileScreen() {
   const [loadingFollowing, setLoadingFollowing] = useState(true);
   const [unfollowLoadingId, setUnfollowLoadingId] = useState<string | null>(null);
 
-  useEffect(() => {
-    const fetchFollowing = async () => {
-      try {
-        setLoadingFollowing(true);
-        const data = await apiFetch('/api/users/following');
-        if (data.error) {
-          Alert.alert('Error', data.error);
-          return;
-        }
-        if (Array.isArray(data)) {
-          setFollowingList(data);
-        }
-      } catch (err) {
-        console.log('Error loading following list:', err);
-      } finally {
-        setLoadingFollowing(false);
+  const fetchFollowing = useCallback(async () => {
+    try {
+      setLoadingFollowing(true);
+      const data = await apiFetch('/api/users/following');
+      if (data.error) {
+        Alert.alert('Error', data.error);
+        return;
       }
-    };
-    fetchFollowing();
+      if (Array.isArray(data)) {
+        setFollowingList(data);
+      }
+    } catch (err) {
+      console.log('Error loading following list:', err);
+    } finally {
+      setLoadingFollowing(false);
+    }
   }, []);
 
+  useEffect(() => {
+    if (user) {
+      setName(user.name || '');
+      setEmail(user.email || '');
+      setUsername(user.username || '');
+      setBio(user.bio || '');
+      setProfilePic(user.profilePic || '');
+    }
+  }, [user]);
+
+  // Re-fetch following list automatically whenever the Profile screen comes into focus
+  useFocusEffect(
+    useCallback(() => {
+      fetchFollowing();
+    }, [fetchFollowing])
+  );
+
   const handleUnfollow = async (userId: string) => {
+    triggerHaptic('light');
     setUnfollowLoadingId(userId);
     try {
       const data = await apiFetch(`/api/users/follow/${userId}`, {
@@ -67,8 +85,10 @@ export default function ProfileScreen() {
         return;
       }
 
-      Alert.alert('Success', 'Unfollowed successfully.');
+      // Synchronize global store and local list
+      toggleFollowInStore(userId);
       setFollowingList((prev) => prev.filter((u) => u._id !== userId));
+      Alert.alert('Success', 'Unfollowed user successfully.');
     } catch (err) {
       console.log('Error unfollowing:', err);
       Alert.alert('Error', 'Failed to unfollow user.');
@@ -78,9 +98,10 @@ export default function ProfileScreen() {
   };
 
   const pickImage = async () => {
+    triggerHaptic('light');
     const permissionResult = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (!permissionResult.granted) {
-      Alert.alert('Permission Required', 'Cozy Room needs access to your gallery to upload profile photos.');
+      Alert.alert('Permission Required', 'App needs access to your gallery to upload profile photo.');
       return;
     }
 
@@ -102,6 +123,7 @@ export default function ProfileScreen() {
       return;
     }
 
+    triggerHaptic('light');
     setLoading(true);
     try {
       const data = await apiFetch(`/api/users/update/${user?._id}`, {
@@ -132,6 +154,7 @@ export default function ProfileScreen() {
   };
 
   const handleFreeze = () => {
+    triggerHaptic('warning');
     Alert.alert('Freeze Account', 'Are you sure you want to deactivate your account? You will be logged out immediately.', [
       { text: 'Cancel', style: 'cancel' },
       {
@@ -149,6 +172,7 @@ export default function ProfileScreen() {
             }
             Alert.alert('Account Frozen', 'Your account has been frozen.');
             await logout();
+            router.replace('/(auth)/login');
           } catch (e) {
             Alert.alert('Error', 'Failed to freeze account.');
           } finally {
@@ -160,7 +184,8 @@ export default function ProfileScreen() {
   };
 
   const handleLogout = () => {
-    Alert.alert('Logout', 'Are you sure you want to logout?', [
+    triggerHaptic('light');
+    Alert.alert('Logout', 'Are you sure you want to log out?', [
       { text: 'Cancel', style: 'cancel' },
       {
         text: 'Logout',
@@ -170,6 +195,7 @@ export default function ProfileScreen() {
             await apiFetch('/api/users/logout', { method: 'POST' });
           } catch (e) {}
           await logout();
+          router.replace('/(auth)/login');
         },
       },
     ]);
@@ -178,69 +204,69 @@ export default function ProfileScreen() {
   return (
     <KeyboardAvoidingView
       behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      style={styles.container}
+      style={[styles.container, { backgroundColor: colors.bg }]}
     >
       <ScrollView contentContainerStyle={styles.scrollContainer}>
-        {/* Profile Card */}
         <View style={styles.avatarBlock}>
-          <TouchableOpacity onPress={pickImage} style={styles.imagePickerBtn}>
-            <Image source={{ uri: profilePic || 'https://via.placeholder.com/150' }} style={styles.avatar} />
-            <View style={styles.cameraIconContainer}>
-              <Ionicons name="camera" size={16} color="#fff" />
+          <TouchableOpacity onPress={pickImage} style={styles.imagePickerBtn} activeOpacity={0.8}>
+            <Image source={getAvatarSource(profilePic)} style={[styles.avatar, { borderColor: colors.borderSub }]} />
+            <View style={[styles.cameraIconContainer, { backgroundColor: colors.primary, borderColor: colors.bg }]}>
+              <Ionicons name="camera" size={16} color="#FFF" />
             </View>
           </TouchableOpacity>
-          <Text style={styles.nameHeader}>{user?.name}</Text>
-          <Text style={styles.usernameHeader}>@{user?.username}</Text>
+          <Text style={[styles.nameHeader, { color: colors.text }]}>{user?.name}</Text>
+          <Text style={[styles.usernameHeader, { color: colors.textMuted }]}>@{user?.username}</Text>
         </View>
 
-        {/* Editing fields */}
-        <View style={styles.form}>
+        <View style={[styles.form, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.sectionHeaderTitle, { color: colors.text }]}>Edit Profile Info</Text>
+
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Full Name</Text>
-            <TextInput style={styles.input} value={name} onChangeText={setName} />
+            <Text style={[styles.label, { color: colors.textMuted }]}>Full Name</Text>
+            <TextInput style={[styles.input, { color: colors.text, backgroundColor: colors.cardSub, borderColor: colors.border }]} value={name} onChangeText={setName} placeholderTextColor={colors.textSubtle} autoCapitalize="none" />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Username</Text>
-            <TextInput style={styles.input} value={username} onChangeText={setUsername} autoCapitalize="none" />
+            <Text style={[styles.label, { color: colors.textMuted }]}>Username</Text>
+            <TextInput style={[styles.input, { color: colors.text, backgroundColor: colors.cardSub, borderColor: colors.border }]} value={username} onChangeText={setUsername} autoCapitalize="none" placeholderTextColor={colors.textSubtle} />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Email Address</Text>
-            <TextInput style={styles.input} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
+            <Text style={[styles.label, { color: colors.textMuted }]}>Email Address</Text>
+            <TextInput style={[styles.input, { color: colors.text, backgroundColor: colors.cardSub, borderColor: colors.border }]} value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" placeholderTextColor={colors.textSubtle} />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>Bio / Status</Text>
-            <TextInput style={styles.input} value={bio} onChangeText={setBio} multiline />
+            <Text style={[styles.label, { color: colors.textMuted }]}>Bio / Status</Text>
+            <TextInput style={[styles.input, styles.multilineInput, { color: colors.text, backgroundColor: colors.cardSub, borderColor: colors.border }]} value={bio} onChangeText={setBio} multiline placeholder="Tell us about yourself..." placeholderTextColor={colors.textSubtle} autoCapitalize="none" />
           </View>
 
           <View style={styles.inputGroup}>
-            <Text style={styles.label}>New Password</Text>
+            <Text style={[styles.label, { color: colors.textMuted }]}>New Password</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { color: colors.text, backgroundColor: colors.cardSub, borderColor: colors.border }]}
               placeholder="Leave blank to keep current"
-              placeholderTextColor="#718096"
+              placeholderTextColor={colors.textSubtle}
               secureTextEntry
               value={password}
               onChangeText={setPassword}
+              autoCapitalize="none"
             />
           </View>
 
-          <TouchableOpacity style={styles.saveBtn} onPress={handleUpdate} disabled={loading}>
-            {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.saveText}>Save Changes</Text>}
+          <TouchableOpacity style={[styles.saveBtn, { backgroundColor: colors.primary }]} onPress={handleUpdate} disabled={loading} activeOpacity={0.8}>
+            {loading ? <ActivityIndicator color="#FFF" /> : <Text style={styles.saveText}>Save Changes</Text>}
           </TouchableOpacity>
         </View>
 
-        {/* Following List Section */}
-        <View style={styles.followingSection}>
-          <Text style={styles.followingTitle}>Following ({followingList.length})</Text>
+        <View style={[styles.followingSection, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <Text style={[styles.followingTitle, { color: colors.text }]}>Following ({followingList.length})</Text>
 
           {loadingFollowing ? (
-            <ActivityIndicator size="small" color="#3182ce" style={{ marginVertical: 20 }} />
+            <ActivityIndicator size="small" color={colors.primary} style={{ marginVertical: 20 }} />
           ) : followingList.length === 0 ? (
             <View style={styles.emptyFollowing}>
-              <Text style={styles.emptyFollowingText}>You are not following anyone yet.</Text>
+              <Text style={[styles.emptyFollowingText, { color: colors.textSubtle }]}>You are not following anyone yet.</Text>
             </View>
           ) : (
             <View style={styles.followingList}>
@@ -248,21 +274,22 @@ export default function ProfileScreen() {
                 <View key={fUser._id} style={styles.followingItem}>
                   <View style={styles.followingUserInfo}>
                     <Image
-                      source={{ uri: fUser.profilePic || 'https://via.placeholder.com/150' }}
-                      style={styles.followingAvatar}
+                      source={getAvatarSource(fUser.profilePic)}
+                      style={[styles.followingAvatar, { borderColor: colors.borderSub }]}
                     />
                     <View style={styles.followingNameContainer}>
-                      <Text style={styles.followingUsername}>@{fUser.username}</Text>
-                      <Text style={styles.followingName} numberOfLines={1}>{fUser.name}</Text>
+                      <Text style={[styles.followingUsername, { color: colors.text }]}>@{fUser.username}</Text>
+                      <Text style={[styles.followingName, { color: colors.textMuted }]} numberOfLines={1}>{fUser.name}</Text>
                     </View>
                   </View>
                   <TouchableOpacity
-                    style={styles.unfollowBtnMini}
+                    style={[styles.unfollowBtnMini, { backgroundColor: colors.danger }]}
                     onPress={() => handleUnfollow(fUser._id)}
                     disabled={unfollowLoadingId === fUser._id}
+                    activeOpacity={0.8}
                   >
                     {unfollowLoadingId === fUser._id ? (
-                      <ActivityIndicator size="small" color="#fff" />
+                      <ActivityIndicator size="small" color="#FFF" />
                     ) : (
                       <Text style={styles.unfollowBtnTextMini}>Unfollow</Text>
                     )}
@@ -273,20 +300,19 @@ export default function ProfileScreen() {
           )}
         </View>
 
-        {/* Dangerous actions footer */}
         <View style={styles.footerActions}>
-          <TouchableOpacity style={styles.logoutBtn} onPress={handleLogout}>
-            <Ionicons name="log-out-outline" size={20} color="#fff" />
-            <Text style={styles.btnText}>Logout</Text>
+          <TouchableOpacity style={[styles.logoutBtn, { backgroundColor: colors.borderSub }]} onPress={handleLogout} activeOpacity={0.8}>
+            <Ionicons name="log-out-outline" size={20} color={colors.text} />
+            <Text style={[styles.btnText, { color: colors.text }]}>Logout</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity style={styles.freezeBtn} onPress={handleFreeze} disabled={freezeLoading}>
+          <TouchableOpacity style={[styles.freezeBtn, { borderColor: colors.danger }]} onPress={handleFreeze} disabled={freezeLoading} activeOpacity={0.8}>
             {freezeLoading ? (
-              <ActivityIndicator color="#e53e3e" />
+              <ActivityIndicator color={colors.danger} />
             ) : (
               <>
-                <Ionicons name="snow-outline" size={18} color="#e53e3e" />
-                <Text style={[styles.btnText, { color: '#e53e3e' }]}>Freeze Account</Text>
+                <Ionicons name="snow-outline" size={18} color={colors.danger} />
+                <Text style={[styles.btnText, { color: colors.danger }]}>Freeze Account</Text>
               </>
             )}
           </TouchableOpacity>
@@ -299,7 +325,6 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#121212',
   },
   scrollContainer: {
     padding: 20,
@@ -307,80 +332,78 @@ const styles = StyleSheet.create({
   },
   avatarBlock: {
     alignItems: 'center',
-    marginBottom: 28,
+    marginBottom: 24,
   },
   imagePickerBtn: {
     position: 'relative',
   },
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 104,
+    height: 104,
+    borderRadius: 52,
     borderWidth: 2,
-    borderColor: '#4a5568',
   },
   cameraIconContainer: {
     position: 'absolute',
     bottom: 2,
     right: 2,
-    backgroundColor: '#3182ce',
-    width: 28,
-    height: 28,
-    borderRadius: 14,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#121212',
   },
   nameHeader: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontSize: 22,
+    fontWeight: '700',
     marginTop: 12,
   },
   usernameHeader: {
     fontSize: 14,
-    color: '#a0aec0',
-    marginTop: 4,
+    marginTop: 2,
   },
   form: {
-    backgroundColor: '#1a1a1a',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#2d3748',
     gap: 16,
+  },
+  sectionHeaderTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    marginBottom: 4,
   },
   inputGroup: {
     gap: 6,
   },
   label: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#a0aec0',
+    fontSize: 11,
+    fontWeight: '700',
     textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   input: {
-    backgroundColor: '#2d3748',
-    borderRadius: 12,
-    paddingHorizontal: 14,
+    borderRadius: 14,
+    paddingHorizontal: 16,
     paddingVertical: 12,
     fontSize: 14,
-    color: '#fff',
     borderWidth: 1,
-    borderColor: '#4a5568',
+  },
+  multilineInput: {
+    minHeight: 64,
+    textAlignVertical: 'top',
   },
   saveBtn: {
-    backgroundColor: '#3182ce',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     marginTop: 8,
   },
   saveText: {
-    color: '#fff',
+    color: '#FFF',
     fontSize: 15,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   footerActions: {
     flexDirection: 'row',
@@ -391,8 +414,7 @@ const styles = StyleSheet.create({
   logoutBtn: {
     flex: 1,
     flexDirection: 'row',
-    backgroundColor: '#4a5568',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
@@ -403,38 +425,32 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: 'transparent',
     borderWidth: 1,
-    borderColor: '#e53e3e',
-    borderRadius: 12,
+    borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
   btnText: {
-    color: '#fff',
     fontSize: 14,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
   followingSection: {
-    backgroundColor: '#1a1a1a',
     borderRadius: 20,
     padding: 20,
     borderWidth: 1,
-    borderColor: '#2d3748',
     marginTop: 20,
   },
   followingTitle: {
     fontSize: 16,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontWeight: '700',
     marginBottom: 16,
   },
   emptyFollowing: {
-    paddingVertical: 20,
+    paddingVertical: 16,
     alignItems: 'center',
   },
   emptyFollowingText: {
-    color: '#718096',
     fontSize: 14,
   },
   followingList: {
@@ -450,37 +466,35 @@ const styles = StyleSheet.create({
   followingUserInfo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 12,
     flex: 1,
   },
   followingAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    borderWidth: 1,
   },
   followingNameContainer: {
     flex: 1,
   },
   followingUsername: {
     fontSize: 14,
-    fontWeight: 'bold',
-    color: '#fff',
+    fontWeight: '700',
   },
   followingName: {
     fontSize: 12,
-    color: '#a0aec0',
   },
   unfollowBtnMini: {
-    backgroundColor: '#e53e3e',
-    borderRadius: 8,
+    borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },
   unfollowBtnTextMini: {
-    color: '#fff',
+    color: '#FFF',
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: '700',
   },
 });
