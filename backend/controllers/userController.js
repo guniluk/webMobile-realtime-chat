@@ -1,18 +1,21 @@
+import mongoose from "mongoose";
+import bcrypt from "bcryptjs";
 import User from "../models/userModel.js";
 import Post from "../models/postModel.js";
-import bcrypt from "bcryptjs";
 import generateTokenAndSetCookie from "../lib/generateTokenAndSetCookie.js";
 import cloudinary from "../lib/cloudinary.js";
-import mongoose from "mongoose";
 
 // Signup User
 const signupUser = async (req, res) => {
   try {
-    const { name, email, username, password } = req.body;
+    let { name, email, username, password } = req.body;
 
     if (!name || !email || !username || !password) {
       return res.status(400).json({ error: "Please fill all fields" });
     }
+
+    email = email.trim().toLowerCase();
+    username = username.trim().toLowerCase();
 
     const userExists = await User.findOne({ $or: [{ email }, { username }] });
     if (userExists) {
@@ -54,11 +57,13 @@ const signupUser = async (req, res) => {
 // Login User
 const loginUser = async (req, res) => {
   try {
-    const { username, password } = req.body;
+    let { username, password } = req.body;
 
     if (!username || !password) {
       return res.status(400).json({ error: "Please enter all fields" });
     }
+
+    username = username.trim().toLowerCase();
 
     const user = await User.findOne({ username });
     if (!user) {
@@ -112,7 +117,10 @@ const getUserProfile = async (req, res) => {
     let user;
     if (mongoose.Types.ObjectId.isValid(query)) {
       user = await User.findOne({ _id: query }).select("-password");
-    } else {
+    }
+
+    // If not found by ID or query is not a valid ObjectId, search by username
+    if (!user) {
       user = await User.findOne({ username: query }).select("-password");
     }
 
@@ -165,7 +173,7 @@ const followUnfollowUser = async (req, res) => {
 
 // Update User Info
 const updateUser = async (req, res) => {
-  const { name, email, username, password, bio } = req.body;
+  let { name, email, username, password, bio } = req.body;
   let { profilePic } = req.body;
 
   const userId = req.user._id;
@@ -177,6 +185,27 @@ const updateUser = async (req, res) => {
       return res
         .status(400)
         .json({ error: "You cannot update other user's profile" });
+    }
+
+    // Check if new username or email is already taken by another user
+    if (username || email) {
+      const targetUsername = username
+        ? username.trim().toLowerCase()
+        : user.username;
+      const targetEmail = email ? email.trim().toLowerCase() : user.email;
+
+      const existingUser = await User.findOne({
+        _id: { $ne: userId },
+        $or: [{ username: targetUsername }, { email: targetEmail }],
+      });
+
+      if (existingUser) {
+        return res
+          .status(400)
+          .json({
+            error: "Username or email is already taken by another user",
+          });
+      }
     }
 
     if (password) {
@@ -204,10 +233,10 @@ const updateUser = async (req, res) => {
     }
 
     user.name = name || user.name;
-    user.email = email || user.email;
-    user.username = username || user.username;
+    user.email = email ? email.trim().toLowerCase() : user.email;
+    user.username = username ? username.trim().toLowerCase() : user.username;
     user.profilePic = profilePic || user.profilePic;
-    user.bio = bio || user.bio;
+    user.bio = bio !== undefined ? bio : user.bio;
 
     user = await user.save();
 

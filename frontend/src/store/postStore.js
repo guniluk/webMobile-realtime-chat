@@ -1,11 +1,13 @@
-import { create } from 'zustand';
+import { create } from "zustand";
 
 const usePostStore = create((set) => ({
   posts: [],
   setPosts: (posts) => set({ posts }),
-  fetchFeedPosts: async (feedType = 'all', page = 1, limit = 20) => {
+  fetchFeedPosts: async (feedType = "all", page = 1, limit = 20) => {
     try {
-      const res = await fetch(`/api/posts/feed?feedType=${feedType}&page=${page}&limit=${limit}`);
+      const res = await fetch(
+        `/api/posts/feed?feedType=${feedType}&page=${page}&limit=${limit}`,
+      );
       const data = await res.json();
       if (data.error) {
         throw new Error(data.error);
@@ -17,13 +19,15 @@ const usePostStore = create((set) => ({
       }
       return data;
     } catch (error) {
-      console.error('Error fetching feed posts:', error);
+      console.error("Error fetching feed posts:", error);
       return [];
     }
   },
   fetchUserPosts: async (username, page = 1, limit = 20) => {
     try {
-      const res = await fetch(`/api/posts/user/${username}?page=${page}&limit=${limit}`);
+      const res = await fetch(
+        `/api/posts/user/${username}?page=${page}&limit=${limit}`,
+      );
       const data = await res.json();
       if (data.error) {
         throw new Error(data.error);
@@ -35,13 +39,15 @@ const usePostStore = create((set) => ({
       }
       return data;
     } catch (error) {
-      console.error('Error fetching user posts:', error);
+      console.error("Error fetching user posts:", error);
       return [];
     }
   },
   fetchUserRepliedPosts: async (username, page = 1, limit = 20) => {
     try {
-      const res = await fetch(`/api/posts/user/replies/${username}?page=${page}&limit=${limit}`);
+      const res = await fetch(
+        `/api/posts/user/replies/${username}?page=${page}&limit=${limit}`,
+      );
       const data = await res.json();
       if (data.error) {
         throw new Error(data.error);
@@ -53,14 +59,14 @@ const usePostStore = create((set) => ({
       }
       return data;
     } catch (error) {
-      console.error('Error fetching user replied posts:', error);
+      console.error("Error fetching user replied posts:", error);
       return [];
     }
   },
   toggleLike: async (postId, userId) => {
     try {
       const res = await fetch(`/api/posts/like/${postId}`, {
-        method: 'PUT',
+        method: "PUT",
       });
       const data = await res.json();
       if (data.error) {
@@ -83,14 +89,14 @@ const usePostStore = create((set) => ({
       }));
       return data;
     } catch (error) {
-      console.error('Error toggling like:', error);
+      console.error("Error toggling like:", error);
       throw error;
     }
   },
   deletePost: async (postId) => {
     try {
       const res = await fetch(`/api/posts/${postId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
       const data = await res.json();
       if (data.error) {
@@ -102,7 +108,7 @@ const usePostStore = create((set) => ({
       }));
       return data;
     } catch (error) {
-      console.error('Error deleting post:', error);
+      console.error("Error deleting post:", error);
       throw error;
     }
   },

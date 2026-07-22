@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState } from "react";
 import {
   Box,
   Flex,
@@ -10,13 +10,13 @@ import {
   Menu,
   Portal,
   Button,
-} from '@chakra-ui/react';
-import { FaGithub } from 'react-icons/fa';
-import { BsThreeDots } from 'react-icons/bs';
-import { useColorMode } from './ui/color-mode';
-import { toaster } from './ui/toaster';
-import useUserStore from '../store/userStore';
-import useSocketStore from '../store/socketStore';
+} from "@chakra-ui/react";
+import { FaGithub } from "react-icons/fa";
+import { BsThreeDots } from "react-icons/bs";
+import { useColorMode } from "./ui/color-mode";
+import { toaster } from "./ui/toaster";
+import useUserStore from "../store/userStore";
+import useSocketStore from "../store/socketStore";
 
 const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
   const { colorMode } = useColorMode();
@@ -26,7 +26,7 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
   const isOnline = onlineUsers.includes(profileUser?._id);
   const [followers, setFollowers] = useState(profileUser?.followers || []);
   const [following, setFollowing] = useState(
-    profileUser?.followers?.includes(currentUser?._id) || false
+    profileUser?.followers?.includes(currentUser?._id) || false,
   );
   const [updating, setUpdating] = useState(false);
 
@@ -39,39 +39,41 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
   const handleFollowUnfollow = async () => {
     if (!currentUser) {
       toaster.create({
-        title: 'Error',
-        description: 'Please login to follow users.',
-        type: 'error',
+        title: "Error",
+        description: "Please login to follow users.",
+        type: "error",
       });
       return;
     }
 
     if (following) {
-      const confirmUnfollow = window.confirm(`Are you sure you want to unfollow @${profileUser.username}?`);
+      const confirmUnfollow = window.confirm(
+        `Are you sure you want to unfollow @${profileUser.username}?`,
+      );
       if (!confirmUnfollow) return;
     }
 
     setUpdating(true);
     try {
       const res = await fetch(`/api/users/follow/${profileUser._id}`, {
-        method: 'PUT',
+        method: "PUT",
       });
       const data = await res.json();
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: following ? 'Unfollowed' : 'Followed',
+        title: following ? "Unfollowed" : "Followed",
         description: following
           ? `You have unfollowed @${profileUser.username}`
           : `You are now following @${profileUser.username}`,
-        type: 'success',
+        type: "success",
       });
 
       if (following) {
@@ -96,7 +98,7 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
         {/* Left */}
         <VStack alignItems="flex-start" gap={1}>
           <Text
-            fontSize={{ base: '3xl', md: '4xl' }}
+            fontSize={{ base: "3xl", md: "4xl" }}
             fontWeight="bold"
             letterSpacing="tight"
           >
@@ -107,18 +109,18 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
               @{profileUser.username}
             </Text>
             <Text
-              bg={colorMode === 'dark' ? 'gray.700' : 'gray.200'}
-              color={colorMode === 'dark' ? 'gray.400' : 'gray.800'}
+              bg={colorMode === "dark" ? "gray.700" : "gray.200"}
+              color={colorMode === "dark" ? "gray.400" : "gray.800"}
               px={1.5}
               py={0.5}
               borderRadius={4}
               fontSize="xs"
             >
-              chatroom.com
+              Threads and Replies..
             </Text>
           </Flex>
           <Text fontSize="md" fontWeight="medium" color="fg.muted" mt={1}>
-            {profileUser.bio || 'No bio yet.'}
+            {profileUser.bio || "No bio yet."}
           </Text>
         </VStack>
 
@@ -126,10 +128,10 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
         <Box w="25%" display="flex" justifyContent="flex-end">
           <Box position="relative" display="inline-block">
             <Image
-              src={profileUser.profilePic || '/avatar.png'}
+              src={profileUser.profilePic || "/avatar.png"}
               alt="User Avatar"
               borderRadius="full"
-              boxSize={{ base: '80px', md: '110px' }}
+              boxSize={{ base: "80px", md: "110px" }}
               objectFit="cover"
               shadow="md"
               border="2px solid"
@@ -139,10 +141,10 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
               position="absolute"
               bottom="2px"
               right="2px"
-              w={{ base: '16px', md: '22px' }}
-              h={{ base: '16px', md: '22px' }}
+              w={{ base: "16px", md: "22px" }}
+              h={{ base: "16px", md: "22px" }}
               borderRadius="full"
-              bg={isOnline ? 'green.500' : 'gray.400'}
+              bg={isOnline ? "green.500" : "gray.400"}
               border="3px solid"
               borderColor="bg.panel"
             />
@@ -155,12 +157,16 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
         <Button
           size="sm"
           w="full"
-          colorPalette={following ? 'gray' : 'blue'}
+          colorPalette={following ? "gray" : "blue"}
           onClick={handleFollowUnfollow}
           loading={updating}
-          _hover={following ? { bg: 'red.600', color: 'white', borderColor: 'red.600' } : {}}
+          _hover={
+            following
+              ? { bg: "red.600", color: "white", borderColor: "red.600" }
+              : {}
+          }
         >
-          {following ? 'Unfollow' : 'Follow'}
+          {following ? "Unfollow" : "Follow"}
         </Button>
       )}
 
@@ -177,7 +183,7 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
         <Flex alignItems="center" gap={2}>
           <Text
             fontSize="sm"
-            color={{ base: 'gray.400', _dark: 'gray.500' }}
+            color={{ base: "gray.400", _dark: "gray.500" }}
             fontWeight="semibold"
           >
             {followers.length} followers
@@ -186,14 +192,14 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
             w={1}
             h={1}
             borderRadius="full"
-            bg={colorMode === 'dark' ? 'gray.400' : 'gray.500'}
+            bg={colorMode === "dark" ? "gray.400" : "gray.500"}
           />
           <Link
             href="https://google.com"
             target="_blank"
             fontSize="sm"
-            color={colorMode === 'dark' ? 'gray.400' : 'gray.500'}
-            _hover={{ color: 'pink.500', transform: 'scale(1.1)' }}
+            color={colorMode === "dark" ? "gray.400" : "gray.500"}
+            _hover={{ color: "pink.500", transform: "scale(1.1)" }}
             transition="all 0.2s"
           >
             Google
@@ -204,17 +210,17 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
             href="https://github.com"
             target="_blank"
             color="fg.muted"
-            _hover={{ color: 'gray.800', transform: 'scale(1.1)' }}
+            _hover={{ color: "gray.800", transform: "scale(1.1)" }}
             transition="all 0.2s"
           >
             <FaGithub size={18} />
           </Link>
-          <Menu.Root positioning={{ placement: 'bottom-end' }}>
+          <Menu.Root positioning={{ placement: "bottom-end" }}>
             <Menu.Trigger asChild>
               <Box
                 cursor="pointer"
                 color="fg.muted"
-                _hover={{ color: 'gray.800', transform: 'scale(1.1)' }}
+                _hover={{ color: "gray.800", transform: "scale(1.1)" }}
                 transition="all 0.2s"
                 display="inline-flex"
                 alignItems="center"
@@ -232,10 +238,10 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
                         .writeText(window.location.href)
                         .then(() => {
                           toaster.create({
-                            title: 'Link Copied',
+                            title: "Link Copied",
                             description:
-                              'Profile link has been copied to your clipboard.',
-                            type: 'success',
+                              "Profile link has been copied to your clipboard.",
+                            type: "success",
                           });
                         });
                     }}
@@ -247,9 +253,9 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
                     onSelect={() => {
                       window.location.href = `mailto:${profileUser.email}`;
                       toaster.create({
-                        title: 'Email Client Opened',
-                        description: 'Opening your default email application.',
-                        type: 'warning',
+                        title: "Email Client Opened",
+                        description: "Opening your default email application.",
+                        type: "warning",
                       });
                     }}
                   >
@@ -275,22 +281,22 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
           flex={1}
           borderBottom="2px solid"
           borderColor={
-            activeTab === 'threads'
-              ? colorMode === 'dark'
-                ? 'white'
-                : 'black'
-              : 'transparent'
+            activeTab === "threads"
+              ? colorMode === "dark"
+                ? "white"
+                : "black"
+              : "transparent"
           }
           textAlign="center"
           pb={3}
           cursor="pointer"
-          onClick={() => setActiveTab('threads')}
+          onClick={() => setActiveTab("threads")}
           marginBottom="-1px"
           transition="all 0.2s"
         >
           <Text
             fontWeight="bold"
-            color={activeTab === 'threads' ? 'fg' : 'fg.muted'}
+            color={activeTab === "threads" ? "fg" : "fg.muted"}
           >
             Threads
           </Text>
@@ -300,22 +306,22 @@ const UserHeader = ({ user: profileUser, activeTab, setActiveTab }) => {
           flex={1}
           borderBottom="2px solid"
           borderColor={
-            activeTab === 'replies'
-              ? colorMode === 'dark'
-                ? 'white'
-                : 'black'
-              : 'transparent'
+            activeTab === "replies"
+              ? colorMode === "dark"
+                ? "white"
+                : "black"
+              : "transparent"
           }
           textAlign="center"
           pb={3}
           cursor="pointer"
-          onClick={() => setActiveTab('replies')}
+          onClick={() => setActiveTab("replies")}
           marginBottom="-1px"
           transition="all 0.2s"
         >
           <Text
             fontWeight="bold"
-            color={activeTab === 'replies' ? 'fg' : 'fg.muted'}
+            color={activeTab === "replies" ? "fg" : "fg.muted"}
           >
             Replies
           </Text>

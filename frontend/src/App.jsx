@@ -1,26 +1,26 @@
-import { Routes, Route, Navigate, Link, useLocation } from 'react-router-dom';
-import { useEffect } from 'react';
-import { Container, Flex, Box, Button } from '@chakra-ui/react';
-import { AiFillHome } from 'react-icons/ai';
-import { RxAvatar } from 'react-icons/rx';
-import { BsFillChatQuoteFill } from 'react-icons/bs';
-import { MdOutlineSettings } from 'react-icons/md';
-import { FiLogOut } from 'react-icons/fi';
+import { Routes, Route, Navigate, Link, useLocation } from "react-router-dom";
+import { useEffect } from "react";
+import { Container, Flex, Box, Button } from "@chakra-ui/react";
+import { AiFillHome } from "react-icons/ai";
+import { RxAvatar } from "react-icons/rx";
+import { BsFillChatQuoteFill } from "react-icons/bs";
+import { MdOutlineSettings } from "react-icons/md";
+import { FiLogOut } from "react-icons/fi";
 
-import UserPage from './pages/UserPage';
-import PostPage from './pages/PostPage';
-import Header from './components/Header';
-import HomePage from './pages/HomePage';
-import AuthPage from './pages/AuthPage';
-import UpdateProfilePage from './pages/UpdateProfilePage';
-import ChatPage from './pages/ChatPage';
+import UserPage from "./pages/UserPage";
+import PostPage from "./pages/PostPage";
+import Header from "./components/Header";
+import HomePage from "./pages/HomePage";
+import AuthPage from "./pages/AuthPage";
+import UpdateProfilePage from "./pages/UpdateProfilePage";
+import ChatPage from "./pages/ChatPage";
 
-import useUserStore from './store/userStore';
-import useSocketStore from './store/socketStore';
-import useMessageStore from './store/messageStore';
-import { toaster } from './components/ui/toaster';
+import useUserStore from "./store/userStore";
+import useSocketStore from "./store/socketStore";
+import useMessageStore from "./store/messageStore";
+import { toaster } from "./components/ui/toaster";
 
-const notificationAudio = new Audio('/notification.mp3');
+const notificationAudio = new Audio("/notif`ication.mp3");
 notificationAudio.volume = 0.5;
 
 function App() {
@@ -52,10 +52,10 @@ function App() {
     try {
       notificationAudio.currentTime = 0;
       notificationAudio.play().catch((err) => {
-        console.log('Audio playback prevented or failed:', err.message);
+        console.log("Audio playback prevented or failed:", err.message);
       });
     } catch (e) {
-      console.log('Error playing notification sound:', e);
+      console.log("Error playing notification sound:", e);
     }
   };
 
@@ -77,10 +77,10 @@ function App() {
         // Mark as seen immediately in DB
         if (
           selectedConversation.conversationId &&
-          !selectedConversation.conversationId.startsWith('temp-')
+          !selectedConversation.conversationId.startsWith("temp-")
         ) {
           fetch(`/api/messages/seen/${selectedConversation.userId}`, {
-            method: 'PUT',
+            method: "PUT",
           });
         }
       }
@@ -91,7 +91,7 @@ function App() {
 
       // 2. Toast alerts
       // Trigger 3-second toaster alert if user is NOT on the chat page OR not on the active chat room with the sender
-      const isChatPage = pathname === '/chat';
+      const isChatPage = pathname === "/chat";
       const isSameChat =
         selectedConversation && selectedConversation.userId === message.sender;
 
@@ -99,12 +99,12 @@ function App() {
         const senderConv = conversations.find(
           (c) => c.participants[0]?._id === message.sender,
         );
-        const senderName = senderConv?.participants[0]?.username || 'Someone';
+        const senderName = senderConv?.participants[0]?.username || "Someone";
 
         toaster.create({
           title: `New message from ${senderName}`,
-          description: message.text || 'Sent an image',
-          type: 'info',
+          description: message.text || "Sent an image",
+          type: "info",
           duration: 3000,
         });
       }
@@ -119,7 +119,7 @@ function App() {
               return {
                 ...conv,
                 lastMessage: {
-                  text: message.text || 'sent an image',
+                  text: message.text || "sent an image",
                   sender: message.sender,
                   seen: selectedConversation?.userId === message.sender,
                 },
@@ -178,14 +178,14 @@ function App() {
       }
     };
 
-    socket.on('newMessage', handleNewMessage);
-    socket.on('messagesSeen', handleMessagesSeen);
-    socket.on('conversationDeleted', handleConversationDeleted);
+    socket.on("newMessage", handleNewMessage);
+    socket.on("messagesSeen", handleMessagesSeen);
+    socket.on("conversationDeleted", handleConversationDeleted);
 
     return () => {
-      socket.off('newMessage', handleNewMessage);
-      socket.off('messagesSeen', handleMessagesSeen);
-      socket.off('conversationDeleted', handleConversationDeleted);
+      socket.off("newMessage", handleNewMessage);
+      socket.off("messagesSeen", handleMessagesSeen);
+      socket.off("conversationDeleted", handleConversationDeleted);
     };
   }, [
     socket,
@@ -200,27 +200,27 @@ function App() {
   ]);
 
   const handleLogout = async () => {
-    const confirmLogout = window.confirm('정말 로그아웃 하시겠습니까?');
+    const confirmLogout = window.confirm("정말 로그아웃 하시겠습니까?");
     if (!confirmLogout) return;
 
     try {
-      const res = await fetch('/api/users/logout', {
-        method: 'POST',
+      const res = await fetch("/api/users/logout", {
+        method: "POST",
       });
       const data = await res.json();
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Logged Out',
-        description: 'Successfully logged out.',
-        type: 'info',
+        title: "Logged Out",
+        description: "Successfully logged out.",
+        type: "info",
       });
       logout();
     } catch (err) {
@@ -231,7 +231,7 @@ function App() {
   return (
     <Box
       minH="100vh"
-      pb={{ base: '80px', md: 10 }}
+      pb={{ base: "80px", md: 10 }}
       display="flex"
       flexDirection="column"
       alignItems="center"
@@ -250,35 +250,35 @@ function App() {
             borderColor="border.emphasized"
             backdropFilter="blur(12px)"
             // Responsive layout options
-            position={{ base: 'fixed', md: 'static' }}
-            bottom={{ base: 0, md: 'auto' }}
-            left={{ base: 0, md: 'auto' }}
-            right={{ base: 0, md: 'auto' }}
-            w={{ base: '100%', md: 'md' }}
-            maxW={{ base: '100%', md: 'md' }}
-            borderRadius={{ base: 'none', md: 'full' }}
-            borderWidth={{ base: '2px 0 0 0', md: '2px' }}
+            position={{ base: "fixed", md: "static" }}
+            bottom={{ base: 0, md: "auto" }}
+            left={{ base: 0, md: "auto" }}
+            right={{ base: 0, md: "auto" }}
+            w={{ base: "100%", md: "md" }}
+            maxW={{ base: "100%", md: "md" }}
+            borderRadius={{ base: "none", md: "full" }}
+            borderWidth={{ base: "2px 0 0 0", md: "2px" }}
             mx="auto"
             mb={{ base: 0, md: 8 }}
             mt={{ base: 0, md: 4 }}
             zIndex="1000"
             boxShadow={{
-              base: '0 -4px 16px rgba(0,0,0,0.15)',
-              md: '0 4px 12px rgba(0,0,0,0.1)',
+              base: "0 -4px 16px rgba(0,0,0,0.15)",
+              md: "0 4px 12px rgba(0,0,0,0.1)",
             }}
           >
             <Link to="/">
               <Button
                 variant="ghost"
-                size={{ base: 'md', md: 'lg' }}
+                size={{ base: "md", md: "lg" }}
                 borderRadius="full"
-                color={pathname === '/' ? 'blue.500' : 'fg.muted'}
-                bg={pathname === '/' ? 'blue.500/15' : 'transparent'}
-                _hover={{ bg: pathname === '/' ? 'blue.500/25' : 'bg.muted' }}
+                color={pathname === "/" ? "blue.500" : "fg.muted"}
+                bg={pathname === "/" ? "blue.500/15" : "transparent"}
+                _hover={{ bg: pathname === "/" ? "blue.500/25" : "bg.muted" }}
               >
                 <Box
-                  w={{ base: '24px', md: '28px' }}
-                  h={{ base: '24px', md: '28px' }}
+                  w={{ base: "24px", md: "28px" }}
+                  h={{ base: "24px", md: "28px" }}
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
@@ -290,26 +290,26 @@ function App() {
             <Link to={`/${user.username}`}>
               <Button
                 variant="ghost"
-                size={{ base: 'md', md: 'lg' }}
+                size={{ base: "md", md: "lg" }}
                 borderRadius="full"
                 color={
-                  pathname === `/${user.username}` ? 'blue.500' : 'fg.muted'
+                  pathname === `/${user.username}` ? "blue.500" : "fg.muted"
                 }
                 bg={
                   pathname === `/${user.username}`
-                    ? 'blue.500/15'
-                    : 'transparent'
+                    ? "blue.500/15"
+                    : "transparent"
                 }
                 _hover={{
                   bg:
                     pathname === `/${user.username}`
-                      ? 'blue.500/25'
-                      : 'bg.muted',
+                      ? "blue.500/25"
+                      : "bg.muted",
                 }}
               >
                 <Box
-                  w={{ base: '24px', md: '28px' }}
-                  h={{ base: '24px', md: '28px' }}
+                  w={{ base: "24px", md: "28px" }}
+                  h={{ base: "24px", md: "28px" }}
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
@@ -321,19 +321,19 @@ function App() {
             <Link to="/chat">
               <Button
                 variant="ghost"
-                size={{ base: 'md', md: 'lg' }}
+                size={{ base: "md", md: "lg" }}
                 borderRadius="full"
-                color={pathname.startsWith('/chat') ? 'blue.500' : 'fg.muted'}
+                color={pathname.startsWith("/chat") ? "blue.500" : "fg.muted"}
                 bg={
-                  pathname.startsWith('/chat') ? 'blue.500/15' : 'transparent'
+                  pathname.startsWith("/chat") ? "blue.500/15" : "transparent"
                 }
                 _hover={{
-                  bg: pathname.startsWith('/chat') ? 'blue.500/25' : 'bg.muted',
+                  bg: pathname.startsWith("/chat") ? "blue.500/25" : "bg.muted",
                 }}
               >
                 <Box
-                  w={{ base: '24px', md: '28px' }}
-                  h={{ base: '24px', md: '28px' }}
+                  w={{ base: "24px", md: "28px" }}
+                  h={{ base: "24px", md: "28px" }}
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
@@ -345,17 +345,17 @@ function App() {
             <Link to="/update">
               <Button
                 variant="ghost"
-                size={{ base: 'md', md: 'lg' }}
+                size={{ base: "md", md: "lg" }}
                 borderRadius="full"
-                color={pathname === '/update' ? 'blue.500' : 'fg.muted'}
-                bg={pathname === '/update' ? 'blue.500/15' : 'transparent'}
+                color={pathname === "/update" ? "blue.500" : "fg.muted"}
+                bg={pathname === "/update" ? "blue.500/15" : "transparent"}
                 _hover={{
-                  bg: pathname === '/update' ? 'blue.500/25' : 'bg.muted',
+                  bg: pathname === "/update" ? "blue.500/25" : "bg.muted",
                 }}
               >
                 <Box
-                  w={{ base: '24px', md: '28px' }}
-                  h={{ base: '24px', md: '28px' }}
+                  w={{ base: "24px", md: "28px" }}
+                  h={{ base: "24px", md: "28px" }}
                   display="flex"
                   alignItems="center"
                   justifyContent="center"
@@ -366,14 +366,14 @@ function App() {
             </Link>
             <Button
               variant="ghost"
-              size={{ base: 'md', md: 'lg' }}
+              size={{ base: "md", md: "lg" }}
               borderRadius="full"
               onClick={handleLogout}
               colorPalette="red"
             >
               <Box
-                w={{ base: '24px', md: '28px' }}
-                h={{ base: '24px', md: '28px' }}
+                w={{ base: "24px", md: "28px" }}
+                h={{ base: "24px", md: "28px" }}
                 display="flex"
                 alignItems="center"
                 justifyContent="center"

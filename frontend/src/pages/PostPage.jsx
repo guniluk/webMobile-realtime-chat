@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useEffect, useState } from "react";
+import { useParams, useNavigate } from "react-router-dom";
 import {
   Box,
   Flex,
@@ -13,7 +13,7 @@ import {
   Portal,
   Spinner,
   Separator,
-} from '@chakra-ui/react';
+} from "@chakra-ui/react";
 import {
   FaRegHeart,
   FaHeart,
@@ -22,13 +22,13 @@ import {
   FaRetweet,
   FaRegPaperPlane,
   FaTrash,
-} from 'react-icons/fa';
-import { BsThreeDots } from 'react-icons/bs';
-import Comment from '../components/Comment';
-import TimeAgo from '../components/TimeAgo';
-import { toaster } from '../components/ui/toaster';
-import useUserStore from '../store/userStore';
-import usePostStore from '../store/postStore';
+} from "react-icons/fa";
+import { BsThreeDots } from "react-icons/bs";
+import Comment from "../components/Comment";
+import TimeAgo from "../components/TimeAgo";
+import { toaster } from "../components/ui/toaster";
+import useUserStore from "../store/userStore";
+import usePostStore from "../store/postStore";
 
 const PostPage = () => {
   const { pid } = useParams();
@@ -38,7 +38,7 @@ const PostPage = () => {
 
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [replyText, setReplyText] = useState('');
+  const [replyText, setReplyText] = useState("");
   const [replyLoading, setReplyLoading] = useState(false);
 
   useEffect(() => {
@@ -49,9 +49,9 @@ const PostPage = () => {
         const data = await res.json();
         if (data.error) {
           toaster.create({
-            title: 'Error',
+            title: "Error",
             description: data.error,
-            type: 'error',
+            type: "error",
           });
           setPost(null);
           return;
@@ -80,9 +80,9 @@ const PostPage = () => {
       await toggleLike(post._id, currentUser._id);
 
       toaster.create({
-        title: isLiked ? 'Unliked' : 'Liked',
-        description: isLiked ? 'Removed like.' : 'Liked this post!',
-        type: isLiked ? 'info' : 'success',
+        title: isLiked ? "Unliked" : "Liked",
+        description: isLiked ? "Removed like." : "Liked this post!",
+        type: isLiked ? "info" : "success",
       });
 
       setPost((prev) => ({
@@ -94,9 +94,9 @@ const PostPage = () => {
     } catch (err) {
       console.error(err);
       toaster.create({
-        title: 'Error',
-        description: err.message || 'Failed to toggle like.',
-        type: 'error',
+        title: "Error",
+        description: err.message || "Failed to toggle like.",
+        type: "error",
       });
     }
   };
@@ -107,32 +107,32 @@ const PostPage = () => {
 
     try {
       const res = await fetch(`/api/posts/reply/${post._id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text: replyText }),
       });
       const data = await res.json();
 
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Reply Added',
-        description: 'Your reply has been posted successfully.',
-        type: 'success',
+        title: "Reply Added",
+        description: "Your reply has been posted successfully.",
+        type: "success",
       });
 
       setPost({
         ...post,
         replies: [...post.replies, data],
       });
-      setReplyText('');
+      setReplyText("");
     } catch (err) {
       console.error(err);
     } finally {
@@ -142,53 +142,53 @@ const PostPage = () => {
 
   const handleDeletePost = async () => {
     const confirmDelete = window.confirm(
-      'Are you sure you want to delete this post?',
+      "Are you sure you want to delete this post?",
     );
     if (!confirmDelete) return;
 
     try {
       await deletePost(post._id);
       toaster.create({
-        title: 'Success',
-        description: 'Post deleted successfully.',
-        type: 'success',
+        title: "Success",
+        description: "Post deleted successfully.",
+        type: "success",
       });
       navigate(`/${currentUser.username}`);
     } catch (error) {
       console.error(error);
       toaster.create({
-        title: 'Error',
-        description: error.message || 'Failed to delete post.',
-        type: 'error',
+        title: "Error",
+        description: error.message || "Failed to delete post.",
+        type: "error",
       });
     }
   };
 
   const handleDeleteReply = async (replyId) => {
     const confirmDelete = window.confirm(
-      'Are you sure you want to delete this reply?',
+      "Are you sure you want to delete this reply?",
     );
     if (!confirmDelete) return;
 
     try {
       const res = await fetch(`/api/posts/reply/${post._id}/${replyId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
       const data = await res.json();
 
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Success',
-        description: 'Reply deleted successfully.',
-        type: 'success',
+        title: "Success",
+        description: "Reply deleted successfully.",
+        type: "success",
       });
 
       setPost((prev) => ({
@@ -198,9 +198,9 @@ const PostPage = () => {
     } catch (err) {
       console.error(err);
       toaster.create({
-        title: 'Error',
-        description: 'Failed to delete reply.',
-        type: 'error',
+        title: "Error",
+        description: "Failed to delete reply.",
+        type: "error",
       });
     }
   };
@@ -238,7 +238,7 @@ const PostPage = () => {
       <Flex justifyContent="space-between" alignItems="center" w="full">
         <HStack gap={3}>
           <Image
-            src={post.ownerAvatar || '/avatar.png'}
+            src={post.ownerAvatar || "/avatar.png"}
             alt="avatar"
             boxSize="45px"
             borderRadius="full"
@@ -253,14 +253,14 @@ const PostPage = () => {
                 cursor="pointer"
                 onClick={() => navigate(`/${post.ownerUsername}`)}
               >
-                {post.ownerUsername || 'user'}
+                {post.ownerUsername || "user"}
               </Text>
               <Image
                 src="/verified.png"
                 alt="verified"
                 boxSize="14px"
                 objectFit="contain"
-                filter={post.ownerIsFrozen ? 'grayscale(100%)' : 'none'}
+                filter={post.ownerIsFrozen ? "grayscale(100%)" : "none"}
               />
             </HStack>
             <Text fontSize="xs" color="fg.muted">
@@ -269,12 +269,12 @@ const PostPage = () => {
           </VStack>
         </HStack>
 
-        <Menu.Root positioning={{ placement: 'bottom-end' }}>
+        <Menu.Root positioning={{ placement: "bottom-end" }}>
           <Menu.Trigger asChild>
             <Box
               cursor="pointer"
               color="fg.muted"
-              _hover={{ color: 'fg' }}
+              _hover={{ color: "fg" }}
               p={1}
             >
               <BsThreeDots size={20} />
@@ -290,9 +290,9 @@ const PostPage = () => {
                       .writeText(window.location.href)
                       .then(() => {
                         toaster.create({
-                          title: 'Link Copied',
-                          description: 'Post link copied to clipboard.',
-                          type: 'success',
+                          title: "Link Copied",
+                          description: "Post link copied to clipboard.",
+                          type: "success",
                         });
                       });
                   }}
@@ -350,8 +350,8 @@ const PostPage = () => {
       <HStack gap={4} mt={6} py={2} w="full">
         <Box
           cursor="pointer"
-          color={hasMyReply ? 'blue.500' : 'currentColor'}
-          _hover={{ color: 'blue.500' }}
+          color={hasMyReply ? "blue.500" : "currentColor"}
+          _hover={{ color: "blue.500" }}
           transition="all 0.2s"
         >
           {hasMyReply ? <FaComment size={20} /> : <FaRegComment size={20} />}
@@ -360,11 +360,11 @@ const PostPage = () => {
           cursor="pointer"
           onClick={handleLikeClick}
           transition="all 0.2s"
-          _active={{ transform: 'scale(0.9)' }}
+          _active={{ transform: "scale(0.9)" }}
           color={
-            post.likes.includes(currentUser?._id) ? '#e53e3e' : 'currentColor'
+            post.likes.includes(currentUser?._id) ? "#e53e3e" : "currentColor"
           }
-          _hover={{ color: '#e53e3e' }}
+          _hover={{ color: "#e53e3e" }}
         >
           {post.likes.includes(currentUser?._id) ? (
             <FaHeart size={20} />
@@ -374,14 +374,14 @@ const PostPage = () => {
         </Box>
         <Box
           cursor="pointer"
-          _hover={{ color: 'green.500' }}
+          _hover={{ color: "green.500" }}
           transition="all 0.2s"
         >
           <FaRetweet size={20} />
         </Box>
         <Box
           cursor="pointer"
-          _hover={{ color: 'teal.500' }}
+          _hover={{ color: "teal.500" }}
           transition="all 0.2s"
         >
           <FaRegPaperPlane size={20} />
@@ -415,18 +415,18 @@ const PostPage = () => {
         borderColor="border.subtle"
       >
         <Image
-          src={currentUser?.profilePic || '/avatar.png'}
+          src={currentUser?.profilePic || "/avatar.png"}
           alt="My avatar"
           boxSize="36px"
           borderRadius="full"
           objectFit="cover"
         />
         <Input
-          placeholder={`Reply to ${post.ownerUsername || 'user'}...`}
+          placeholder={`Reply to ${post.ownerUsername || "user"}...`}
           value={replyText}
           onChange={(e) => setReplyText(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+            if (e.key === "Enter" && !e.nativeEvent.isComposing) {
               e.preventDefault();
               handleAddReply();
             }
@@ -436,9 +436,9 @@ const PostPage = () => {
           bg="bg.muted"
           border="none"
           _focus={{
-            bg: 'bg.panel',
-            border: '1px solid',
-            borderColor: 'border',
+            bg: "bg.panel",
+            border: "1px solid",
+            borderColor: "border",
           }}
         />
         <Button

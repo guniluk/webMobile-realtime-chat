@@ -7,7 +7,7 @@ import {
   Image,
   Menu,
   Portal,
-} from '@chakra-ui/react';
+} from "@chakra-ui/react";
 import {
   FaRegHeart,
   FaHeart,
@@ -16,13 +16,13 @@ import {
   FaRetweet,
   FaRegPaperPlane,
   FaTrash,
-} from 'react-icons/fa';
-import { BsThreeDots } from 'react-icons/bs';
-import { useNavigate } from 'react-router-dom';
-import { toaster } from './ui/toaster';
-import useUserStore from '../store/userStore';
-import useSocketStore from '../store/socketStore';
-import TimeAgo from './TimeAgo';
+} from "react-icons/fa";
+import { BsThreeDots } from "react-icons/bs";
+import { useNavigate } from "react-router-dom";
+import { toaster } from "./ui/toaster";
+import useUserStore from "../store/userStore";
+import useSocketStore from "../store/socketStore";
+import TimeAgo from "./TimeAgo";
 
 const PostItem = ({ post, onLike, onDelete }) => {
   const navigate = useNavigate();
@@ -30,18 +30,18 @@ const PostItem = ({ post, onLike, onDelete }) => {
   const { onlineUsers } = useSocketStore();
 
   const postedByUserId =
-    typeof post.postedBy === 'object' ? post.postedBy?._id : post.postedBy;
+    typeof post.postedBy === "object" ? post.postedBy?._id : post.postedBy;
   const isOnline = onlineUsers.includes(postedByUserId);
 
   const handleLikeClick = (e) => {
     e.stopPropagation();
     onLike();
     toaster.create({
-      title: post.isLiked ? 'Unliked' : 'Liked',
+      title: post.isLiked ? "Unliked" : "Liked",
       description: post.isLiked
-        ? 'Removed like from this post.'
-        : 'Liked this post!',
-      type: post.isLiked ? 'info' : 'success',
+        ? "Removed like from this post."
+        : "Liked this post!",
+      type: post.isLiked ? "info" : "success",
     });
   };
 
@@ -81,7 +81,7 @@ const PostItem = ({ post, onLike, onDelete }) => {
         bg="bg.panel"
         cursor="pointer"
         onClick={() => navigate(`/${post.username}/post/${post.id}`)}
-        _hover={{ transform: 'translateY(-2px)', shadow: 'md' }}
+        _hover={{ transform: "translateY(-2px)", shadow: "md" }}
         transition="all 0.2s"
         alignItems="stretch"
       >
@@ -110,7 +110,7 @@ const PostItem = ({ post, onLike, onDelete }) => {
               w="10px"
               h="10px"
               borderRadius="full"
-              bg={isOnline ? 'green.500' : 'gray.400'}
+              bg={isOnline ? "green.500" : "gray.400"}
               border="2px solid"
               borderColor="bg.panel"
             />
@@ -232,19 +232,19 @@ const PostItem = ({ post, onLike, onDelete }) => {
                 alt="verified"
                 boxSize="14px"
                 objectFit="contain"
-                filter={post.isFrozen ? 'grayscale(100%)' : 'none'}
+                filter={post.isFrozen ? "grayscale(100%)" : "none"}
               />
             </HStack>
             <HStack gap={3} alignItems="center">
               <Text fontSize="xs" color="fg.muted">
                 <TimeAgo date={post.createdAt} />
               </Text>
-              <Menu.Root positioning={{ placement: 'bottom-end' }}>
+              <Menu.Root positioning={{ placement: "bottom-end" }}>
                 <Menu.Trigger asChild>
                   <Box
                     cursor="pointer"
                     color="fg.muted"
-                    _hover={{ color: 'fg' }}
+                    _hover={{ color: "fg" }}
                     transition="all 0.2s"
                     display="inline-flex"
                     alignItems="center"
@@ -269,9 +269,9 @@ const PostItem = ({ post, onLike, onDelete }) => {
                             )
                             .then(() => {
                               toaster.create({
-                                title: 'Link Copied',
-                                description: 'Post link copied to clipboard.',
-                                type: 'success',
+                                title: "Link Copied",
+                                description: "Post link copied to clipboard.",
+                                type: "success",
                               });
                             });
                         }}
@@ -331,27 +331,31 @@ const PostItem = ({ post, onLike, onDelete }) => {
             <Box
               cursor="pointer"
               onClick={handleReplyClick}
-              color={post.isReplied ? 'blue.500' : 'currentColor'}
-              _hover={{ color: 'blue.500' }}
+              color={post.isReplied ? "blue.500" : "currentColor"}
+              _hover={{ color: "blue.500" }}
               transition="all 0.2s"
-              _active={{ transform: 'scale(0.9)' }}
+              _active={{ transform: "scale(0.9)" }}
             >
-              {post.isReplied ? <FaComment size={18} /> : <FaRegComment size={18} />}
+              {post.isReplied ? (
+                <FaComment size={18} />
+              ) : (
+                <FaRegComment size={18} />
+              )}
             </Box>
             <Box
               cursor="pointer"
               onClick={handleLikeClick}
               transition="all 0.2s"
-              _active={{ transform: 'scale(0.9)' }}
-              color={post.isLiked ? '#e53e3e' : 'currentColor'}
-              _hover={{ color: '#e53e3e' }}
+              _active={{ transform: "scale(0.9)" }}
+              color={post.isLiked ? "#e53e3e" : "currentColor"}
+              _hover={{ color: "#e53e3e" }}
             >
               {post.isLiked ? <FaHeart size={18} /> : <FaRegHeart size={18} />}
             </Box>
             <Box
               cursor="pointer"
               onClick={(e) => e.stopPropagation()}
-              _hover={{ color: 'green.500' }}
+              _hover={{ color: "green.500" }}
               transition="all 0.2s"
             >
               <FaRetweet size={18} />
@@ -359,7 +363,7 @@ const PostItem = ({ post, onLike, onDelete }) => {
             <Box
               cursor="pointer"
               onClick={(e) => e.stopPropagation()}
-              _hover={{ color: 'teal.500' }}
+              _hover={{ color: "teal.500" }}
               transition="all 0.2s"
             >
               <FaRegPaperPlane size={18} />

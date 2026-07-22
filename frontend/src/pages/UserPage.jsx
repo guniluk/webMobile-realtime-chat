@@ -1,23 +1,28 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
-import { useParams } from 'react-router-dom';
-import { Box, Flex, Spinner, Text, VStack } from '@chakra-ui/react';
-import UserHeader from '../components/UserHeader';
-import PostItem from '../components/PostItem';
-import usePostStore from '../store/postStore';
-import useUserStore from '../store/userStore';
-import { toaster } from '../components/ui/toaster';
-import { mapPostForUI } from '../utils/postMapper';
+import { useEffect, useState, useRef, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import { Box, Flex, Spinner, Text, VStack } from "@chakra-ui/react";
+import UserHeader from "../components/UserHeader";
+import PostItem from "../components/PostItem";
+import usePostStore from "../store/postStore";
+import useUserStore from "../store/userStore";
+import { toaster } from "../components/ui/toaster";
+import { mapPostForUI } from "../utils/postMapper";
 
 const UserPage = () => {
   const { username } = useParams();
-  const { posts, fetchUserPosts, fetchUserRepliedPosts, toggleLike, deletePost } =
-    usePostStore();
+  const {
+    posts,
+    fetchUserPosts,
+    fetchUserRepliedPosts,
+    toggleLike,
+    deletePost,
+  } = usePostStore();
   const currentUser = useUserStore((state) => state.user);
 
   const [userProfile, setUserProfile] = useState(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingPosts, setLoadingPosts] = useState(true);
-  const [activeTab, setActiveTab] = useState('threads');
+  const [activeTab, setActiveTab] = useState("threads");
   const [prevUsername, setPrevUsername] = useState(username);
   const [isFetching, setIsFetching] = useState(false);
   const containerRef = useRef(null);
@@ -34,7 +39,7 @@ const UserPage = () => {
   if (username !== prevUsername) {
     setPrevUsername(username);
     setLoadingPosts(true);
-    setActiveTab('threads');
+    setActiveTab("threads");
     setIsFetching(false);
     setPage(1);
     setHasMore(true);
@@ -44,7 +49,7 @@ const UserPage = () => {
     // Reset scroll positions if the user profile (username) has changed
     if (prevUsernameRef.current !== username) {
       scrollPositions.current = { threads: 0, replies: 0 };
-      prevTabRef.current = 'threads';
+      prevTabRef.current = "threads";
       prevUsernameRef.current = username;
     } else if (prevTabRef.current !== activeTab) {
       // Save scroll position of the previous tab before loading new posts
@@ -59,9 +64,9 @@ const UserPage = () => {
         const data = await res.json();
         if (data.error) {
           toaster.create({
-            title: 'Error',
+            title: "Error",
             description: data.error,
-            type: 'error',
+            type: "error",
           });
           setUserProfile(null);
           return;
@@ -86,7 +91,7 @@ const UserPage = () => {
       setPage(1);
 
       const dataLength =
-        activeTab === 'threads'
+        activeTab === "threads"
           ? (await fetchUserPosts(username, 1)).length
           : (await fetchUserRepliedPosts(username, 1)).length;
 
@@ -101,7 +106,7 @@ const UserPage = () => {
         window.scrollTo(0, targetScroll);
 
         if (containerRef.current) {
-          containerRef.current.style.minHeight = '500px'; // Keep base minH fallback
+          containerRef.current.style.minHeight = "500px"; // Keep base minH fallback
         }
       }, 150);
     };
@@ -116,7 +121,7 @@ const UserPage = () => {
     const nextPage = page + 1;
 
     const dataLength =
-      activeTab === 'threads'
+      activeTab === "threads"
         ? (await fetchUserPosts(username, nextPage)).length
         : (await fetchUserRepliedPosts(username, nextPage)).length;
 
@@ -162,9 +167,9 @@ const UserPage = () => {
       await toggleLike(postId, currentUser?._id);
     } catch (error) {
       toaster.create({
-        title: 'Error',
-        description: error.message || 'Failed to toggle like.',
-        type: 'error',
+        title: "Error",
+        description: error.message || "Failed to toggle like.",
+        type: "error",
       });
     }
   };
@@ -173,15 +178,15 @@ const UserPage = () => {
     try {
       await deletePost(postId);
       toaster.create({
-        title: 'Success',
-        description: 'Post deleted successfully.',
-        type: 'success',
+        title: "Success",
+        description: "Post deleted successfully.",
+        type: "success",
       });
     } catch (error) {
       toaster.create({
-        title: 'Error',
-        description: error.message || 'Failed to delete post.',
-        type: 'error',
+        title: "Error",
+        description: error.message || "Failed to delete post.",
+        type: "error",
       });
     }
   };
@@ -236,9 +241,9 @@ const UserPage = () => {
             w="full"
           >
             <Text color="fg.muted">
-              {activeTab === 'threads'
-                ? 'This user has no posts yet.'
-                : 'This user has no replies yet.'}
+              {activeTab === "threads"
+                ? "This user has no posts yet."
+                : "This user has no replies yet."}
             </Text>
           </Box>
         ) : (
@@ -250,7 +255,7 @@ const UserPage = () => {
                 onLike={() => handleToggleLike(post._id)}
                 onDelete={() => handleDeletePost(post._id)}
                 onReply={() => {
-                  if (activeTab === 'threads') {
+                  if (activeTab === "threads") {
                     fetchUserPosts(username, 1);
                   } else {
                     fetchUserRepliedPosts(username, 1);

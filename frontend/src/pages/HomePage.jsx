@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef, useCallback } from 'react';
+import { useEffect, useState, useRef, useCallback } from "react";
 import {
   Box,
   Flex,
@@ -9,28 +9,28 @@ import {
   Textarea,
   Button,
   Spinner,
-} from '@chakra-ui/react';
-import { FaImage } from 'react-icons/fa';
-import { RiArticleLine } from 'react-icons/ri';
-import { useColorMode } from '../components/ui/color-mode';
-import usePostStore from '../store/postStore';
-import useUserStore from '../store/userStore';
-import PostItem from '../components/PostItem';
-import { toaster } from '../components/ui/toaster';
-import { mapPostForUI } from '../utils/postMapper';
-import { readFileAsDataURL } from '../utils/fileUtils';
-import SuggestedUsers from '../components/SuggestedUsers';
+} from "@chakra-ui/react";
+import { FaImage } from "react-icons/fa";
+import { RiArticleLine } from "react-icons/ri";
+import { useColorMode } from "../components/ui/color-mode";
+import usePostStore from "../store/postStore";
+import useUserStore from "../store/userStore";
+import PostItem from "../components/PostItem";
+import { toaster } from "../components/ui/toaster";
+import { mapPostForUI } from "../utils/postMapper";
+import { readFileAsDataURL } from "../utils/fileUtils";
+import SuggestedUsers from "../components/SuggestedUsers";
 
 const HomePage = () => {
   const { colorMode } = useColorMode();
   const { posts, setPosts, fetchFeedPosts, toggleLike } = usePostStore();
   const { user } = useUserStore();
   const [loading, setLoading] = useState(true);
-  const [feedType, setFeedType] = useState('all'); // 'all' or 'following'
+  const [feedType, setFeedType] = useState("all"); // 'all' or 'following'
 
   // Post creation states
-  const [postText, setPostText] = useState('');
-  const [postImage, setPostImage] = useState('');
+  const [postText, setPostText] = useState("");
+  const [postImage, setPostImage] = useState("");
   const [createLoading, setCreateLoading] = useState(false);
   const fileInputRef = useRef(null);
 
@@ -45,14 +45,14 @@ const HomePage = () => {
   useEffect(() => {
     const fetchSuggested = async () => {
       try {
-        const res = await fetch('/api/users/suggested');
+        const res = await fetch("/api/users/suggested");
         const data = await res.json();
         if (data.error) {
           throw new Error(data.error);
         }
         setSuggestedUsers(data.map((u) => ({ ...u, following: false })));
       } catch (err) {
-        console.error('Error fetching suggested users:', err);
+        console.error("Error fetching suggested users:", err);
       } finally {
         setLoadingSuggested(false);
       }
@@ -65,22 +65,22 @@ const HomePage = () => {
   const handleFollowUnfollowSuggested = async (userId) => {
     try {
       const res = await fetch(`/api/users/follow/${userId}`, {
-        method: 'PUT',
+        method: "PUT",
       });
       const data = await res.json();
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Success',
+        title: "Success",
         description: data.message,
-        type: 'success',
+        type: "success",
       });
 
       setSuggestedUsers((prev) =>
@@ -89,14 +89,14 @@ const HomePage = () => {
             return { ...u, following: !u.following };
           }
           return u;
-        })
+        }),
       );
     } catch (err) {
       console.error(err);
       toaster.create({
-        title: 'Error',
-        description: 'Failed to update follow status.',
-        type: 'error',
+        title: "Error",
+        description: "Failed to update follow status.",
+        type: "error",
       });
     }
   };
@@ -140,9 +140,9 @@ const HomePage = () => {
 
     if (postText.length > 500) {
       toaster.create({
-        title: 'Error',
-        description: 'Post text cannot exceed 500 characters',
-        type: 'error',
+        title: "Error",
+        description: "Post text cannot exceed 500 characters",
+        type: "error",
       });
       return;
     }
@@ -150,9 +150,9 @@ const HomePage = () => {
     setCreateLoading(true);
 
     try {
-      const res = await fetch('/api/posts/create', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/posts/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           postedBy: user._id,
           content: postText,
@@ -163,28 +163,28 @@ const HomePage = () => {
       const data = await res.json();
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Success',
-        description: 'Post created successfully!',
-        type: 'success',
+        title: "Success",
+        description: "Post created successfully!",
+        type: "success",
       });
 
       // Update local feed posts
       setPosts([data, ...posts]);
-      setPostText('');
-      setPostImage('');
+      setPostText("");
+      setPostImage("");
     } catch (error) {
       toaster.create({
-        title: 'Error',
-        description: 'Failed to create post.',
-        type: 'error',
+        title: "Error",
+        description: "Failed to create post.",
+        type: "error",
       });
       console.error(error);
     } finally {
@@ -197,9 +197,9 @@ const HomePage = () => {
       await toggleLike(postId, user._id);
     } catch (error) {
       toaster.create({
-        title: 'Error',
-        description: error.message || 'Failed to toggle like.',
-        type: 'error',
+        title: "Error",
+        description: error.message || "Failed to toggle like.",
+        type: "error",
       });
     }
   };
@@ -210,17 +210,22 @@ const HomePage = () => {
     <Flex
       gap={8}
       w="full"
-      maxW={hasSuggested ? '6xl' : '4xl'}
+      maxW={hasSuggested ? "6xl" : "4xl"}
       mx="auto"
       px={4}
       py={6}
-      direction={{ base: 'column', md: 'row' }}
+      direction={{ base: "column", md: "row" }}
     >
       {/* Left Block: Create Post & Feed Posts */}
-      <VStack gap={4} flex={hasSuggested ? 3.2 : 1} w="full" alignItems="stretch">
+      <VStack
+        gap={4}
+        flex={hasSuggested ? 3.2 : 1}
+        w="full"
+        alignItems="stretch"
+      >
         {/* Mobile Suggested Users Carousel (visible only on mobile) */}
         {hasSuggested && (
-          <Box display={{ base: 'block', md: 'none' }} w="full">
+          <Box display={{ base: "block", md: "none" }} w="full">
             <SuggestedUsers
               users={suggestedUsers}
               loading={loadingSuggested}
@@ -241,12 +246,12 @@ const HomePage = () => {
             gap={3}
             alignItems="flex-start"
             padding={2}
-            border="1px solid"
+            border="2px solid"
             borderRadius={10}
             borderColor="#314ec1ff"
           >
             <Image
-              src={user?.profilePic || '/avatar.png'}
+              src={user?.profilePic || "/avatar.png"}
               alt="My Avatar"
               boxSize="40px"
               borderRadius="full"
@@ -284,7 +289,7 @@ const HomePage = () => {
                     right={2}
                     size="xs"
                     colorPalette="red"
-                    onClick={() => setPostImage('')}
+                    onClick={() => setPostImage("")}
                   >
                     Remove
                   </Button>
@@ -303,7 +308,7 @@ const HomePage = () => {
                     cursor="pointer"
                     onClick={() => fileInputRef.current.click()}
                     color="blue.500"
-                    _hover={{ color: 'blue.600' }}
+                    _hover={{ color: "blue.600" }}
                   >
                     <FaImage size={20} />
                   </Box>
@@ -316,7 +321,7 @@ const HomePage = () => {
                   />
                   <Text
                     fontSize="xs"
-                    color={postText.length >= 480 ? 'red.500' : 'fg.muted'}
+                    color={postText.length >= 480 ? "red.500" : "fg.muted"}
                   >
                     {postText.length} / 500
                   </Text>
@@ -349,22 +354,22 @@ const HomePage = () => {
             flex={1}
             borderBottom="2px solid"
             borderColor={
-              feedType === 'following'
-                ? colorMode === 'dark'
-                  ? 'white'
-                  : 'black'
-                : 'transparent'
+              feedType === "following"
+                ? colorMode === "dark"
+                  ? "white"
+                  : "black"
+                : "transparent"
             }
             textAlign="center"
             pb={3}
             cursor="pointer"
-            onClick={() => setFeedType('following')}
+            onClick={() => setFeedType("following")}
             marginBottom="-1px"
             transition="all 0.2s"
           >
             <Text
               fontWeight="bold"
-              color={feedType === 'following' ? 'fg' : 'fg.muted'}
+              color={feedType === "following" ? "fg" : "fg.muted"}
             >
               Feed posts
             </Text>
@@ -374,22 +379,22 @@ const HomePage = () => {
             flex={1}
             borderBottom="2px solid"
             borderColor={
-              feedType === 'all'
-                ? colorMode === 'dark'
-                  ? 'white'
-                  : 'black'
-                : 'transparent'
+              feedType === "all"
+                ? colorMode === "dark"
+                  ? "white"
+                  : "black"
+                : "transparent"
             }
             textAlign="center"
             pb={3}
             cursor="pointer"
-            onClick={() => setFeedType('all')}
+            onClick={() => setFeedType("all")}
             marginBottom="-1px"
             transition="all 0.2s"
           >
             <Text
               fontWeight="bold"
-              color={feedType === 'all' ? 'fg' : 'fg.muted'}
+              color={feedType === "all" ? "fg" : "fg.muted"}
             >
               All posts
             </Text>
@@ -404,9 +409,9 @@ const HomePage = () => {
         ) : posts.length === 0 ? (
           <Box py={10} textAlign="center" w="full">
             <VStack gap={3} align="center" justify="center">
-              <RiArticleLine size={48} style={{ color: 'gray' }} />
+              <RiArticleLine size={48} style={{ color: "gray" }} />
               <Text color="fg.muted" fontSize="md">
-                {feedType === 'following'
+                {feedType === "following"
                   ? "No posts in your feed yet. Start following people!"
                   : "No posts yet. Be the first one to write a post!"}
               </Text>
@@ -447,7 +452,7 @@ const HomePage = () => {
       {hasSuggested && (
         <Box
           flex={1.5}
-          display={{ base: 'none', md: 'block' }}
+          display={{ base: "none", md: "block" }}
           maxW="320px"
           w="full"
         >
