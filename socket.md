@@ -38,7 +38,7 @@ sequenceDiagram
 
 ## 💻 2. 백엔드(Server-side) 구현 절차
 
-서버는 `backend/socket/socket.js` 모듈을 통해 포트 `5001`에서 소켓 서버를 열고, 접속하는 모든 사용자들의 **'사용자 ID (userId)'**와 **'소켓 연결 식별자 (socket.id)'**를 일대일 매핑 맵에 등록 및 보관합니다.
+서버는 `backend/socket/socket.js` 모듈을 통해 기본 포트 `3000`에서 HTTP 및 Socket.io 통합 서버를 열고, 접속하는 모든 사용자들의 **'사용자 ID (userId)'**와 **'소켓 연결 식별자 (socket.id)'**를 일대일 매핑 맵에 등록 및 보관합니다.
 
 ### 핵심 1. 사용자 연결 및 온라인 감지
 ```javascript

@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from 'react';
+import { useEffect, useState, useRef } from "react";
 import {
   Box,
   Flex,
@@ -10,14 +10,20 @@ import {
   Image,
   Spinner,
   Icon,
-} from '@chakra-ui/react';
-import { FaPaperPlane, FaImage, FaTrash } from 'react-icons/fa';
-import { IoCheckmarkDoneSharp } from 'react-icons/io5';
-import useUserStore from '../store/userStore';
-import useSocketStore from '../store/socketStore';
-import useMessageStore from '../store/messageStore';
-import { toaster } from '../components/ui/toaster';
-import { readFileAsDataURL } from '../utils/fileUtils';
+} from "@chakra-ui/react";
+import {
+  FaPaperPlane,
+  FaImage,
+  FaTrash,
+  FaSearch,
+  FaTimes,
+} from "react-icons/fa";
+import { IoCheckmarkDoneSharp, IoChatbubblesOutline } from "react-icons/io5";
+import useUserStore from "../store/userStore";
+import useSocketStore from "../store/socketStore";
+import useMessageStore from "../store/messageStore";
+import { toaster } from "../components/ui/toaster";
+import { readFileAsDataURL } from "../utils/fileUtils";
 
 const formatMessageTime = (createdAt) => {
   const messageDate = new Date(createdAt);
@@ -28,9 +34,9 @@ const formatMessageTime = (createdAt) => {
   if (diffInDays >= 1) {
     return `${diffInDays}d`;
   } else {
-    return messageDate.toLocaleTimeString('en-US', {
-      hour: '2-digit',
-      minute: '2-digit',
+    return messageDate.toLocaleTimeString("en-US", {
+      hour: "2-digit",
+      minute: "2-digit",
       hour12: true,
     });
   }
@@ -51,10 +57,10 @@ const ChatPage = () => {
 
   const [loadingConversations, setLoadingConversations] = useState(true);
   const [loadingMessages, setLoadingMessages] = useState(false);
-  const [messageText, setMessageText] = useState('');
+  const [messageText, setMessageText] = useState("");
   const [sendLoading, setSendLoading] = useState(false);
-  const [imageFile, setImageFile] = useState('');
-  const [searchTerm, setSearchTerm] = useState('');
+  const [imageFile, setImageFile] = useState("");
+  const [searchTerm, setSearchTerm] = useState("");
   const [searchResults, setSearchResults] = useState([]);
   const [searchLoading, setSearchLoading] = useState(false);
 
@@ -64,7 +70,9 @@ const ChatPage = () => {
       if (searchTerm.trim().length >= 3) {
         setSearchLoading(true);
         try {
-          const res = await fetch(`/api/users/search?query=${searchTerm.trim()}`);
+          const res = await fetch(
+            `/api/users/search?query=${searchTerm.trim()}`,
+          );
           const data = await res.json();
           if (!data.error && Array.isArray(data)) {
             setSearchResults(data);
@@ -84,12 +92,12 @@ const ChatPage = () => {
 
     return () => clearTimeout(delayDebounce);
   }, [searchTerm]);
-  
+
   const fileInputRef = useRef(null);
   const messageEndRef = useRef(null);
 
   // Scroll to bottom helper
-  const scrollToBottom = (behavior = 'auto') => {
+  const scrollToBottom = (behavior = "auto") => {
     messageEndRef.current?.scrollIntoView({ behavior });
   };
 
@@ -97,7 +105,7 @@ const ChatPage = () => {
   useEffect(() => {
     if (selectedConversation && !loadingMessages) {
       const timer = setTimeout(() => {
-        scrollToBottom('auto');
+        scrollToBottom("auto");
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -107,7 +115,7 @@ const ChatPage = () => {
   useEffect(() => {
     if (messages.length > 0) {
       const timer = setTimeout(() => {
-        scrollToBottom('smooth');
+        scrollToBottom("smooth");
       }, 50);
       return () => clearTimeout(timer);
     }
@@ -143,14 +151,19 @@ const ChatPage = () => {
         const res = await fetch(`/api/messages/${selectedConversation.userId}`);
         const data = await res.json();
         if (data.error || !Array.isArray(data)) {
-          throw new Error(data.error || data.message || 'Failed to fetch messages');
+          throw new Error(
+            data.error || data.message || "Failed to fetch messages",
+          );
         }
         setMessages(data);
 
         // Mark messages as seen when entering chat (only if conversation exists in DB)
-        if (selectedConversation.conversationId && !selectedConversation.conversationId.startsWith('temp-')) {
+        if (
+          selectedConversation.conversationId &&
+          !selectedConversation.conversationId.startsWith("temp-")
+        ) {
           await fetch(`/api/messages/seen/${selectedConversation.userId}`, {
-            method: 'PUT',
+            method: "PUT",
           });
         }
 
@@ -180,8 +193,6 @@ const ChatPage = () => {
     fetchChatMessages();
   }, [selectedConversation, setMessages, setConversations]);
 
-
-
   // Dummy submit handler to prevent reload
   const handleSearchUser = (e) => {
     e.preventDefault();
@@ -191,9 +202,9 @@ const ChatPage = () => {
   const handleSelectUser = (searchedUser) => {
     if (searchedUser._id === user._id) {
       toaster.create({
-        title: 'Error',
-        description: 'You cannot chat with yourself.',
-        type: 'error',
+        title: "Error",
+        description: "You cannot chat with yourself.",
+        type: "error",
       });
       return;
     }
@@ -210,7 +221,7 @@ const ChatPage = () => {
         username: searchedUser.username,
         profilePic: searchedUser.profilePic,
       });
-      setSearchTerm('');
+      setSearchTerm("");
       setSearchResults([]);
       return;
     }
@@ -221,8 +232,8 @@ const ChatPage = () => {
       _id: `temp-${Date.now()}`,
       participants: [searchedUser],
       lastMessage: {
-        text: '',
-        sender: '',
+        text: "",
+        sender: "",
         seen: false,
       },
     };
@@ -234,7 +245,7 @@ const ChatPage = () => {
       username: searchedUser.username,
       profilePic: searchedUser.profilePic,
     });
-    setSearchTerm('');
+    setSearchTerm("");
     setSearchResults([]);
   };
 
@@ -257,9 +268,9 @@ const ChatPage = () => {
     setSendLoading(true);
 
     try {
-      const res = await fetch('/api/messages', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+      const res = await fetch("/api/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           recipientId: selectedConversation.userId,
           message: messageText,
@@ -273,19 +284,22 @@ const ChatPage = () => {
       }
 
       setMessages([...messages, data]);
-      setMessageText('');
-      setImageFile('');
+      setMessageText("");
+      setImageFile("");
 
       // Update conversations list last message
       setConversations((prev) => {
         if (!Array.isArray(prev)) return [];
         return prev.map((c) => {
-          if (c._id === selectedConversation.conversationId || c._id.startsWith('temp-')) {
+          if (
+            c._id === selectedConversation.conversationId ||
+            c._id.startsWith("temp-")
+          ) {
             return {
               ...c,
               _id: data.conversationId, // Sync real conversation ID
               lastMessage: {
-                text: data.text || 'sent an image',
+                text: data.text || "sent an image",
                 sender: user._id,
                 seen: true,
               },
@@ -296,7 +310,7 @@ const ChatPage = () => {
       });
 
       // Update selectedConversation ID to the actual database ID
-      if (selectedConversation.conversationId.startsWith('temp-')) {
+      if (selectedConversation.conversationId.startsWith("temp-")) {
         setSelectedConversation({
           ...selectedConversation,
           conversationId: data.conversationId,
@@ -305,9 +319,9 @@ const ChatPage = () => {
     } catch (error) {
       console.error(error);
       toaster.create({
-        title: 'Error',
-        description: 'Failed to send message.',
-        type: 'error',
+        title: "Error",
+        description: "Failed to send message.",
+        type: "error",
       });
     } finally {
       setSendLoading(false);
@@ -316,44 +330,51 @@ const ChatPage = () => {
 
   const handleDeleteConversation = async (e, conversationId) => {
     e.stopPropagation(); // Prevent opening the chat room when clicking delete
-    
-    const confirmDelete = window.confirm('정말 이 대화방을 삭제하시겠습니까? 관련된 모든 메시지가 삭제됩니다.');
+
+    const confirmDelete = window.confirm(
+      "정말 이 대화방을 삭제하시겠습니까? 관련된 모든 메시지가 삭제됩니다.",
+    );
     if (!confirmDelete) return;
 
     try {
       const res = await fetch(`/api/messages/conversation/${conversationId}`, {
-        method: 'DELETE',
+        method: "DELETE",
       });
       const data = await res.json();
       if (data.error) {
         toaster.create({
-          title: 'Error',
+          title: "Error",
           description: data.error,
-          type: 'error',
+          type: "error",
         });
         return;
       }
 
       toaster.create({
-        title: 'Success',
-        description: 'Conversation deleted successfully.',
-        type: 'success',
+        title: "Success",
+        description: "Conversation deleted successfully.",
+        type: "success",
       });
 
       // Update local state (remove conversation from list)
-      setConversations((prev) => prev.filter((conv) => conv._id !== conversationId));
+      setConversations((prev) =>
+        prev.filter((conv) => conv._id !== conversationId),
+      );
 
       // Reset selected chat room if the deleted room was active
-      if (selectedConversation && selectedConversation.conversationId === conversationId) {
+      if (
+        selectedConversation &&
+        selectedConversation.conversationId === conversationId
+      ) {
         setSelectedConversation(null);
         setMessages([]);
       }
     } catch (err) {
       console.error(err);
       toaster.create({
-        title: 'Error',
-        description: 'Failed to delete conversation.',
-        type: 'error',
+        title: "Error",
+        description: "Failed to delete conversation.",
+        type: "error",
       });
     }
   };
@@ -369,16 +390,16 @@ const ChatPage = () => {
       borderColor="border"
       h="80vh"
       overflow="hidden"
-      direction={{ base: 'column', md: 'row' }}
+      direction={{ base: "column", md: "row" }}
     >
       {/* Left Pane: Conversations List */}
       <Box
-        w={{ base: 'full', md: '350px' }}
+        w={{ base: "full", md: "350px" }}
         borderRight="1px solid"
         borderColor="border"
         display={{
-          base: selectedConversation ? 'none' : 'block',
-          md: 'block',
+          base: selectedConversation ? "none" : "block",
+          md: "block",
         }}
         h="full"
       >
@@ -388,16 +409,57 @@ const ChatPage = () => {
           </Text>
 
           {/* Search bar to start new conversations */}
-          <form onSubmit={handleSearchUser} style={{ position: 'relative', width: '100%' }}>
-            <HStack gap={2} w="full">
+          <form
+            onSubmit={handleSearchUser}
+            style={{ position: "relative", width: "100%" }}
+          >
+            <Box
+              position="relative"
+              w="full"
+              display="flex"
+              alignItems="center"
+            >
+              <Icon
+                as={FaSearch}
+                position="absolute"
+                left="12px"
+                color="gray.400"
+                pointerEvents="none"
+                zIndex={2}
+              />
               <Input
                 placeholder="Search username (min 3 chars)..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 size="sm"
                 borderRadius="full"
+                bg="gray.100"
+                color="black"
+                pl="36px"
+                pr={searchTerm ? "36px" : "12px"}
               />
-            </HStack>
+              {searchTerm && (
+                <Box
+                  as="button"
+                  type="button"
+                  position="absolute"
+                  right="12px"
+                  display="flex"
+                  alignItems="center"
+                  justifyContent="center"
+                  cursor="pointer"
+                  color="gray.500"
+                  _hover={{ color: "gray.700" }}
+                  onClick={() => {
+                    setSearchTerm("");
+                    setSearchResults([]);
+                  }}
+                  zIndex={2}
+                >
+                  <Icon as={FaTimes} />
+                </Box>
+              )}
+            </Box>
 
             {/* Debounced live search results dropdown */}
             {searchTerm.trim().length >= 3 && (
@@ -421,7 +483,12 @@ const ChatPage = () => {
                     <Spinner size="sm" />
                   </Flex>
                 ) : searchResults.length === 0 ? (
-                  <Text fontSize="xs" color="fg.muted" textAlign="center" py={3}>
+                  <Text
+                    fontSize="xs"
+                    color="fg.muted"
+                    textAlign="center"
+                    py={3}
+                  >
                     No users found.
                   </Text>
                 ) : (
@@ -434,11 +501,11 @@ const ChatPage = () => {
                         borderRadius="md"
                         cursor="pointer"
                         alignItems="center"
-                        _hover={{ bg: 'bg.muted' }}
+                        _hover={{ bg: "bg.muted" }}
                         onClick={() => handleSelectUser(searchedUser)}
                       >
                         <Image
-                          src={searchedUser.profilePic || '/avatar.png'}
+                          src={searchedUser.profilePic || "/avatar.png"}
                           alt="Avatar"
                           boxSize="32px"
                           borderRadius="full"
@@ -448,7 +515,12 @@ const ChatPage = () => {
                           <Text fontSize="xs" fontWeight="bold">
                             {searchedUser.username}
                           </Text>
-                          <Text fontSize="10px" color="fg.muted" truncate maxW="180px">
+                          <Text
+                            fontSize="10px"
+                            color="fg.muted"
+                            truncate
+                            maxW="180px"
+                          >
                             {searchedUser.name}
                           </Text>
                         </VStack>
@@ -467,20 +539,25 @@ const ChatPage = () => {
                 <Spinner />
               </Flex>
             ) : conversations.length === 0 ? (
-              <Text color="fg.muted" textAlign="center" py={10} fontSize="sm">
-                No active conversations. Search a user to start.
-              </Text>
+              <VStack justify="center" align="center" py={10} gap={2}>
+                <Icon as={IoChatbubblesOutline} fontSize="36px" color="gray.400" />
+                <Text color="fg.muted" textAlign="center" fontSize="sm">
+                  No active conversations. Search a user to start.
+                </Text>
+              </VStack>
             ) : (
               conversations.map((conv) => {
                 const targetUser = conv.participants[0] || {
-                  _id: '',
-                  username: 'Deleted User',
-                  profilePic: '/avatar.png',
+                  _id: "",
+                  username: "Deleted User",
+                  profilePic: "/avatar.png",
                 };
                 const isOnline = onlineUsers.includes(targetUser?._id);
-                const isSelected = selectedConversation?.userId === targetUser?._id;
+                const isSelected =
+                  selectedConversation?.userId === targetUser?._id;
                 const isUnseen =
-                  conv.lastMessage?.sender !== user?._id && !conv.lastMessage?.seen;
+                  conv.lastMessage?.sender !== user?._id &&
+                  !conv.lastMessage?.seen;
 
                 return (
                   <Flex
@@ -490,8 +567,8 @@ const ChatPage = () => {
                     borderRadius="lg"
                     cursor="pointer"
                     alignItems="center"
-                    bg={isSelected ? 'bg.muted' : 'transparent'}
-                    _hover={{ bg: 'bg.muted' }}
+                    bg={isSelected ? "bg.muted" : "transparent"}
+                    _hover={{ bg: "bg.muted" }}
                     onClick={() =>
                       setSelectedConversation({
                         conversationId: conv._id,
@@ -503,7 +580,7 @@ const ChatPage = () => {
                   >
                     <Box position="relative">
                       <Image
-                        src={targetUser?.profilePic || '/avatar.png'}
+                        src={targetUser?.profilePic || "/avatar.png"}
                         alt="Avatar"
                         boxSize="45px"
                         borderRadius="full"
@@ -516,7 +593,7 @@ const ChatPage = () => {
                         w="12px"
                         h="12px"
                         borderRadius="full"
-                        bg={isOnline ? 'green.500' : 'gray.400'}
+                        bg={isOnline ? "green.500" : "gray.400"}
                         border="2px solid"
                         borderColor="bg.panel"
                       />
@@ -537,21 +614,21 @@ const ChatPage = () => {
                       </Text>
                       <Text
                         fontSize="xs"
-                        color={isUnseen ? 'fg' : 'fg.muted'}
-                        fontWeight={isUnseen ? 'bold' : 'normal'}
+                        color={isUnseen ? "fg" : "fg.muted"}
+                        fontWeight={isUnseen ? "bold" : "normal"}
                         maxW="150px"
                         truncate
                       >
-                        {conv.lastMessage?.text || 'Start chatting...'}
+                        {conv.lastMessage?.text || "Start chatting..."}
                       </Text>
                     </VStack>
 
                     {/* Delete conversation button */}
-                    {!conv._id.startsWith('temp-') && (
+                    {!conv._id.startsWith("temp-") && (
                       <Box
                         onClick={(e) => handleDeleteConversation(e, conv._id)}
                         color="gray.400"
-                        _hover={{ color: 'red.500', transform: 'scale(1.1)' }}
+                        _hover={{ color: "red.500", transform: "scale(1.1)" }}
                         p={1.5}
                         borderRadius="md"
                         transition="all 0.15s"
@@ -571,8 +648,8 @@ const ChatPage = () => {
       <Box
         flex={1}
         display={{
-          base: selectedConversation ? 'block' : 'none',
-          md: 'block',
+          base: selectedConversation ? "block" : "none",
+          md: "block",
         }}
         h="full"
       >
@@ -590,7 +667,7 @@ const ChatPage = () => {
               <HStack gap={3}>
                 {/* Back button on mobile */}
                 <Button
-                  display={{ base: 'block', md: 'none' }}
+                  display={{ base: "block", md: "none" }}
                   size="sm"
                   variant="outline"
                   borderRadius="full"
@@ -598,34 +675,38 @@ const ChatPage = () => {
                 >
                   Back
                 </Button>
-                 <Box position="relative">
-                   <Image
-                     src={selectedConversation.profilePic || '/avatar.png'}
-                     alt="Avatar"
-                     boxSize="40px"
-                     borderRadius="full"
-                     objectFit="cover"
-                   />
-                   <Box
-                     position="absolute"
-                     bottom="0"
-                     right="0"
-                     w="10px"
-                     h="10px"
-                     borderRadius="full"
-                     bg={onlineUsers.includes(selectedConversation.userId) ? 'green.500' : 'gray.400'}
-                     border="2px solid"
-                     borderColor="bg.panel"
-                   />
-                 </Box>
+                <Box position="relative">
+                  <Image
+                    src={selectedConversation.profilePic || "/avatar.png"}
+                    alt="Avatar"
+                    boxSize="40px"
+                    borderRadius="full"
+                    objectFit="cover"
+                  />
+                  <Box
+                    position="absolute"
+                    bottom="0"
+                    right="0"
+                    w="10px"
+                    h="10px"
+                    borderRadius="full"
+                    bg={
+                      onlineUsers.includes(selectedConversation.userId)
+                        ? "green.500"
+                        : "gray.400"
+                    }
+                    border="2px solid"
+                    borderColor="bg.panel"
+                  />
+                </Box>
                 <VStack alignItems="flex-start" gap={0}>
                   <Text fontWeight="bold" fontSize="sm">
                     {selectedConversation.username}
                   </Text>
                   <Text fontSize="xs" color="fg.muted">
                     {onlineUsers.includes(selectedConversation.userId)
-                      ? 'Online'
-                      : 'Offline'}
+                      ? "Online"
+                      : "Offline"}
                   </Text>
                 </VStack>
               </HStack>
@@ -644,15 +725,15 @@ const ChatPage = () => {
                     return (
                       <Flex
                         key={msg._id}
-                        justifyContent={isMe ? 'flex-end' : 'flex-start'}
+                        justifyContent={isMe ? "flex-end" : "flex-start"}
                         w="full"
                       >
                         <Flex gap={2} maxW="70%" direction="column">
                           <Box
                             p={3}
                             borderRadius="lg"
-                            bg={isMe ? 'blue.500' : 'gray.200'}
-                            color={isMe ? 'white' : 'gray.900'}
+                            bg={isMe ? "blue.500" : "gray.200"}
+                            color={isMe ? "white" : "gray.900"}
                           >
                             {msg.text && <Text fontSize="sm">{msg.text}</Text>}
                             {msg.image && (
@@ -666,7 +747,10 @@ const ChatPage = () => {
                             )}
                           </Box>
                           {/* Seen receipt and time */}
-                          <HStack gap={1} alignSelf={isMe ? 'flex-end' : 'flex-start'}>
+                          <HStack
+                            gap={1}
+                            alignSelf={isMe ? "flex-end" : "flex-start"}
+                          >
                             <Text fontSize="10px" color="fg.muted">
                               {formatMessageTime(msg.createdAt)}
                             </Text>
@@ -692,15 +776,27 @@ const ChatPage = () => {
               <form onSubmit={handleSendMessage}>
                 <VStack gap={2} alignItems="stretch">
                   {imageFile && (
-                    <Box position="relative" w="100px" h="100px" borderRadius="md" overflow="hidden">
-                      <Image src={imageFile} alt="Preview" objectFit="cover" w="full" h="full" />
+                    <Box
+                      position="relative"
+                      w="100px"
+                      h="100px"
+                      borderRadius="md"
+                      overflow="hidden"
+                    >
+                      <Image
+                        src={imageFile}
+                        alt="Preview"
+                        objectFit="cover"
+                        w="full"
+                        h="full"
+                      />
                       <Button
                         position="absolute"
                         top={0}
                         right={0}
                         size="xs"
                         colorPalette="red"
-                        onClick={() => setImageFile('')}
+                        onClick={() => setImageFile("")}
                       >
                         X
                       </Button>
@@ -712,7 +808,7 @@ const ChatPage = () => {
                       cursor="pointer"
                       onClick={() => fileInputRef.current.click()}
                       color="blue.500"
-                      _hover={{ color: 'blue.600' }}
+                      _hover={{ color: "blue.600" }}
                     >
                       <FaImage size={20} />
                     </Box>
@@ -748,7 +844,14 @@ const ChatPage = () => {
             </Box>
           </Flex>
         ) : (
-          <Flex justify="center" align="center" h="full" direction="column" gap={4} p={6}>
+          <Flex
+            justify="center"
+            align="center"
+            h="full"
+            direction="column"
+            gap={4}
+            p={6}
+          >
             <style>{`
               @keyframes bubbleFloat1 {
                 0% { transform: translateY(0px) rotate(-2deg); }
@@ -761,7 +864,7 @@ const ChatPage = () => {
                 100% { transform: translateY(0px) rotate(3deg); }
               }
             `}</style>
-            
+
             <Box position="relative" w="200px" h="130px" mb={4}>
               {/* First speech bubble (Left-top, blue) */}
               <Box
@@ -797,7 +900,7 @@ const ChatPage = () => {
                 fontWeight="bold"
                 shadow="md"
                 animation="bubbleFloat2 3.5s ease-in-out infinite"
-                style={{ animationDelay: '0.5s' }}
+                style={{ animationDelay: "0.5s" }}
               >
                 좋아요, 누구랑 할까요? 😊
               </Box>
@@ -808,7 +911,8 @@ const ChatPage = () => {
                 대화를 시작해보세요
               </Text>
               <Text color="fg.muted" fontSize="sm" maxW="300px">
-                왼쪽 대화 목록에서 상대를 선택하거나 검색창을 통해 새로운 대화 상대를 찾아보세요.
+                왼쪽 대화 목록에서 상대를 선택하거나 검색창을 통해 새로운 대화
+                상대를 찾아보세요.
               </Text>
             </VStack>
           </Flex>

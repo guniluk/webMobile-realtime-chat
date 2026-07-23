@@ -198,6 +198,7 @@ const FeedHeader = memo(({
     </View>
   );
 });
+FeedHeader.displayName = 'FeedHeader';
 
 export default function HomeScreen() {
   const router = useRouter();
@@ -265,6 +266,7 @@ export default function HomeScreen() {
           })
         );
       } catch (err) {
+        console.log('Error updating follow status:', err);
         Alert.alert('Error', 'Failed to update follow status.');
       }
     },
@@ -383,6 +385,7 @@ export default function HomeScreen() {
       setPostImage('');
       setIsComposerFocused(false);
     } catch (e) {
+      console.log('Error creating post:', e);
       Alert.alert('Error', 'Failed to publish post.');
     } finally {
       setCreateLoading(false);
@@ -535,7 +538,7 @@ export default function HomeScreen() {
               </TouchableOpacity>
             ) : (
               posts.length > 0 ? (
-                <Text style={[styles.endOfFeedText, { color: colors.textSubtle }]}>You've caught up with all posts 🎉</Text>
+                <Text style={[styles.endOfFeedText, { color: colors.textSubtle }]}>{"You've caught up with all posts 🎉"}</Text>
               ) : null
             )
           }

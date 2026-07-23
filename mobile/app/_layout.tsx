@@ -1,11 +1,11 @@
-import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
-import useUserStore from '../store/userStore';
-import useSocketStore from '../store/socketStore';
-import { useThemeColors } from '../constants/theme';
-import ThemeToggleButton from '../components/ThemeToggleButton';
+import { Stack } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { StatusBar } from "expo-status-bar";
+import useUserStore from "../store/userStore";
+import useSocketStore from "../store/socketStore";
+import { useThemeColors } from "../constants/theme";
+import ThemeToggleButton from "../components/ThemeToggleButton";
 
 export default function RootLayout() {
   const { user, loadUser } = useUserStore();
@@ -36,7 +36,14 @@ export default function RootLayout() {
 
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: colors.bg }}>
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: colors.bg,
+        }}
+      >
         <StatusBar style={colors.statusBarStyle} />
         <ActivityIndicator size="large" color={colors.primary} />
       </View>
@@ -49,7 +56,7 @@ export default function RootLayout() {
       <Stack
         screenOptions={{
           headerShown: false,
-          headerBackTitle: 'Back',
+          headerBackTitle: "Back",
         }}
       >
         <Stack.Screen name="index" options={{ headerShown: false }} />
@@ -58,9 +65,9 @@ export default function RootLayout() {
         <Stack.Screen
           name="chat-room"
           options={{
-            title: 'Chat',
+            title: "Chat",
             headerShown: true,
-            headerBackTitle: 'Back',
+            headerBackTitle: "Back",
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerRight: () => <ThemeToggleButton style={{ marginRight: 8 }} />,
@@ -69,9 +76,9 @@ export default function RootLayout() {
         <Stack.Screen
           name="post-detail"
           options={{
-            title: 'Post Details',
+            title: "Post Details",
             headerShown: true,
-            headerBackTitle: 'Back',
+            headerBackTitle: "Back",
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerRight: () => <ThemeToggleButton style={{ marginRight: 8 }} />,
@@ -80,9 +87,9 @@ export default function RootLayout() {
         <Stack.Screen
           name="user-profile"
           options={{
-            title: 'Profile',
+            title: "Profile",
             headerShown: true,
-            headerBackTitle: 'Back',
+            headerBackTitle: "Back",
             headerStyle: { backgroundColor: colors.card },
             headerTintColor: colors.text,
             headerRight: () => <ThemeToggleButton style={{ marginRight: 8 }} />,

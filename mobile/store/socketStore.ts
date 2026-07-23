@@ -1,6 +1,6 @@
-import { create } from 'zustand';
-import { io, Socket } from 'socket.io-client';
-import { SOCKET_URL } from '../constants/api';
+import { create } from "zustand";
+import { io, Socket } from "socket.io-client";
+import { SOCKET_URL } from "../constants/api";
 
 interface SocketState {
   socket: Socket | null;
@@ -22,7 +22,7 @@ const useSocketStore = create<SocketState>((set, get) => ({
       query: { userId },
     });
 
-    socket.on('getOnlineUsers', (users: string[]) => {
+    socket.on("getOnlineUsers", (users: string[]) => {
       set({ onlineUsers: users });
     });
 

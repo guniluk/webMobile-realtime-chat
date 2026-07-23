@@ -12,6 +12,7 @@ import {
   Platform,
   Alert,
 } from 'react-native';
+import { useLocalSearchParams, useNavigation } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
 import { Ionicons } from '@expo/vector-icons';
 import { apiFetch } from '../lib/api';
@@ -28,7 +29,13 @@ interface MessageBubbleProps {
 
 const MessageBubble = memo(({ item, currentUserId }: MessageBubbleProps) => {
   const colors = useThemeColors();
-  const isMe = item.sender === currentUserId;
+
+  const senderId =
+    typeof item.sender === 'object' && item.sender !== null
+      ? String((item.sender as any)._id || '')
+      : String(item.sender || '');
+
+  const isMe = Boolean(currentUserId) && String(senderId) === String(currentUserId);
   const timeString = formatMessageTime(item.createdAt);
 
   return (
@@ -67,7 +74,20 @@ const MessageBubble = memo(({ item, currentUserId }: MessageBubbleProps) => {
 
 MessageBubble.displayName = 'MessageBubble';
 
+const getSingleParam = (param?: string | string[]): string => {
+  if (Array.isArray(param)) return param[0] || '';
+  return param || '';
+};
+
 export default function ChatRoomScreen() {
+  const params = useLocalSearchParams<{
+    conversationId?: string;
+    userId?: string;
+    username?: string;
+    profilePic?: string;
+  }>();
+  const navigation = useNavigation();
+
   const { user } = useUserStore();
   const { socket } = useSocketStore();
   const {
@@ -79,88 +99,112 @@ export default function ChatRoomScreen() {
   } = useMessageStore();
   const colors = useThemeColors();
 
+  const targetUserId = getSingleParam(params.userId) || selectedConversation?.userId || '';
+  const conversationId = getSingleParam(params.conversationId) || selectedConversation?.conversationId || '';
+  const targetUsername = getSingleParam(params.username) || selectedConversation?.username || 'Chat';
+
+  useEffect(() => {
+    if (targetUsername) {
+      navigation.setOptions({ title: targetUsername });
+    }
+  }, [targetUsername, navigation]);
+
   const [loading, setLoading] = useState(true);
   const [inputText, setInputText] = useState('');
   const [imageFile, setImageFile] = useState('');
   const [sendLoading, setSendLoading] = useState(false);
 
   const flatListRef = useRef<FlatList<Message>>(null);
-  const isMountedRef = useRef<boolean>(true);
 
-  // Safe scroll to bottom to prevent "out of range" or unmounted list warnings
   const scrollToBottom = useCallback((animated = true) => {
     setTimeout(() => {
-      if (isMountedRef.current && flatListRef.current && messages.length > 0) {
+      if (flatListRef.current) {
         try {
           flatListRef.current.scrollToEnd({ animated });
         } catch {
-          // Ignore scroll errors if list unmounted prematurely
+          // Ignore scroll errors
         }
       }
-    }, 60);
-  }, [messages.length]);
+    }, 100);
+  }, []);
 
-  const fetchChatMessages = useCallback(async () => {
-    if (!selectedConversation?.userId) return;
-    try {
-      if (isMountedRef.current) setLoading(true);
-      const data = await apiFetch(`/api/messages/${selectedConversation.userId}`);
-      if (data.error) throw new Error(data.error);
-
-      if (isMountedRef.current) {
-        setMessages(Array.isArray(data) ? data : []);
-      }
-
-      await apiFetch(`/api/messages/seen/${selectedConversation.userId}`, {
-        method: 'PUT',
-      });
-
-      if (isMountedRef.current) {
-        setConversations((prev) =>
-          prev.map((c) => {
-            if (c._id === selectedConversation.conversationId) {
-              return {
-                ...c,
-                lastMessage: { ...c.lastMessage, seen: true },
-              };
-            }
-            return c;
-          })
-        );
-      }
-    } catch (e) {
-      console.log('Error fetching chat messages:', e);
-    } finally {
-      if (isMountedRef.current) {
-        setLoading(false);
-        scrollToBottom(false);
-      }
-    }
-  }, [selectedConversation, setMessages, setConversations, scrollToBottom]);
-
+  // Fetch Chat Messages when entering or targetUserId changes
   useEffect(() => {
-    isMountedRef.current = true;
-    fetchChatMessages();
+    let isCancelled = false;
+
+    const loadChatMessages = async () => {
+      if (!targetUserId) {
+        setLoading(false);
+        return;
+      }
+
+      setLoading(true);
+      try {
+        const data = await apiFetch(`/api/messages/${targetUserId}`);
+        if (!isCancelled) {
+          if (Array.isArray(data)) {
+            setMessages(data);
+          } else {
+            console.warn('API returned non-array for messages:', data);
+            setMessages([]);
+          }
+        }
+
+        // Non-blocking call to mark messages as seen
+        apiFetch(`/api/messages/seen/${targetUserId}`, { method: 'PUT' })
+          .then(() => {
+            if (!isCancelled && conversationId) {
+              setConversations((prev) =>
+                prev.map((c) => {
+                  if (c._id === conversationId) {
+                    return {
+                      ...c,
+                      lastMessage: { ...c.lastMessage, seen: true },
+                    };
+                  }
+                  return c;
+                })
+              );
+            }
+          })
+          .catch((e) => console.log('Mark seen error:', e));
+      } catch (e) {
+        console.error('Error fetching chat messages:', e);
+        if (!isCancelled) setMessages([]);
+      } finally {
+        if (!isCancelled) {
+          setLoading(false);
+          scrollToBottom(false);
+        }
+      }
+    };
+
+    loadChatMessages();
 
     return () => {
-      isMountedRef.current = false;
-      setMessages([]);
+      isCancelled = true;
     };
-  }, [fetchChatMessages, setMessages]);
+  }, [targetUserId, conversationId, setMessages, setConversations, scrollToBottom]);
 
+  // Socket listeners for real-time messages
   useEffect(() => {
-    if (!socket || !selectedConversation?.userId) return;
+    if (!socket || !targetUserId) return;
 
     const handleNewMessage = (message: Message) => {
-      if (!isMountedRef.current) return;
-      if (message.sender === selectedConversation.userId) {
-        setMessages((prev) => [...prev, message]);
+      const msgSenderId =
+        typeof message.sender === 'object' && message.sender !== null
+          ? String((message.sender as any)._id || '')
+          : String(message.sender || '');
+
+      if (String(msgSenderId) === String(targetUserId)) {
+        setMessages((prev) => {
+          if (prev.some((m) => m._id === message._id)) return prev;
+          return [...prev, message];
+        });
         triggerHaptic('success');
         scrollToBottom(true);
 
-        apiFetch(`/api/messages/seen/${selectedConversation.userId}`, {
-          method: 'PUT',
-        });
+        apiFetch(`/api/messages/seen/${targetUserId}`, { method: 'PUT' }).catch(() => {});
 
         setConversations((prev) =>
           prev.map((c) => {
@@ -169,7 +213,7 @@ export default function ChatRoomScreen() {
                 ...c,
                 lastMessage: {
                   text: message.text || '📷 Sent an image',
-                  sender: message.sender,
+                  sender: String(msgSenderId),
                   seen: true,
                 },
               };
@@ -182,16 +226,15 @@ export default function ChatRoomScreen() {
       }
     };
 
-    const handleMessagesSeen = ({ conversationId }: { conversationId: string }) => {
-      if (!isMountedRef.current) return;
-      if (selectedConversation.conversationId === conversationId) {
+    const handleMessagesSeen = ({ conversationId: seenConvId }: { conversationId: string }) => {
+      if (conversationId === seenConvId) {
         setMessages((prev) =>
           prev.map((msg) => (!msg.seen ? { ...msg, seen: true } : msg))
         );
 
         setConversations((prev) =>
           prev.map((c) => {
-            if (c._id === conversationId) {
+            if (c._id === seenConvId) {
               return {
                 ...c,
                 lastMessage: {
@@ -213,7 +256,7 @@ export default function ChatRoomScreen() {
       socket.off('newMessage', handleNewMessage);
       socket.off('messagesSeen', handleMessagesSeen);
     };
-  }, [socket, selectedConversation, setMessages, setConversations, scrollToBottom]);
+  }, [socket, targetUserId, conversationId, setMessages, setConversations, scrollToBottom]);
 
   const pickImage = useCallback(async () => {
     triggerHaptic('light');
@@ -231,15 +274,13 @@ export default function ChatRoomScreen() {
     });
 
     if (!result.canceled && result.assets && result.assets[0].base64) {
-      if (isMountedRef.current) {
-        setImageFile(`data:image/jpeg;base64,${result.assets[0].base64}`);
-      }
+      setImageFile(`data:image/jpeg;base64,${result.assets[0].base64}`);
     }
   }, []);
 
   const handleSendMessage = useCallback(async () => {
     if (!inputText.trim() && !imageFile) return;
-    if (!selectedConversation) return;
+    if (!targetUserId) return;
 
     triggerHaptic('light');
     setSendLoading(true);
@@ -247,7 +288,7 @@ export default function ChatRoomScreen() {
       const data = await apiFetch('/api/messages', {
         method: 'POST',
         body: {
-          recipientId: selectedConversation.userId,
+          recipientId: targetUserId,
           message: inputText.trim(),
           img: imageFile,
         },
@@ -258,49 +299,51 @@ export default function ChatRoomScreen() {
         return;
       }
 
-      if (isMountedRef.current) {
-        setMessages((prev) => [...prev, data]);
-        setInputText('');
-        setImageFile('');
-        scrollToBottom(true);
+      setMessages((prev) => [...prev, data]);
+      setInputText('');
+      setImageFile('');
+      scrollToBottom(true);
 
-        setConversations((prev) =>
-          prev.map((c) => {
-            if (c._id === selectedConversation.conversationId || c._id.startsWith('temp-')) {
-              return {
-                ...c,
-                _id: data.conversationId,
-                lastMessage: {
-                  text: data.text || '📷 Sent an image',
-                  sender: user?._id || '',
-                  seen: true,
-                },
-              };
-            }
-            return c;
-          })
-        );
+      setConversations((prev) =>
+        prev.map((c) => {
+          if (c._id === conversationId || c._id.startsWith('temp-')) {
+            return {
+              ...c,
+              _id: data.conversationId,
+              lastMessage: {
+                text: data.text || '📷 Sent an image',
+                sender: user?._id || '',
+                seen: true,
+              },
+            };
+          }
+          return c;
+        })
+      );
 
-        if (selectedConversation.conversationId.startsWith('temp-')) {
-          setSelectedConversation({
-            ...selectedConversation,
-            conversationId: data.conversationId,
-          });
-        }
+      if (conversationId.startsWith('temp-')) {
+        setSelectedConversation({
+          conversationId: data.conversationId,
+          userId: targetUserId,
+          username: targetUsername,
+          profilePic: getSingleParam(params.profilePic) || selectedConversation?.profilePic || '',
+        });
       }
     } catch (err) {
       console.error('Error sending message:', err);
       Alert.alert('Error', 'Failed to send message.');
     } finally {
-      if (isMountedRef.current) {
-        setSendLoading(false);
-      }
+      setSendLoading(false);
     }
   }, [
     inputText,
     imageFile,
-    selectedConversation,
+    targetUserId,
+    conversationId,
+    targetUsername,
     user?._id,
+    params.profilePic,
+    selectedConversation,
     setMessages,
     setConversations,
     setSelectedConversation,
@@ -343,6 +386,14 @@ export default function ChatRoomScreen() {
             windowSize={10}
             removeClippedSubviews={Platform.OS === 'android'}
             onContentSizeChange={() => scrollToBottom(true)}
+            ListEmptyComponent={
+              <View style={styles.emptyContainer}>
+                <Ionicons name="chatbubbles-outline" size={48} color={colors.textSubtle} />
+                <Text style={[styles.emptyText, { color: colors.textSubtle }]}>
+                  No messages yet. Send a message to start conversation!
+                </Text>
+              </View>
+            }
           />
 
           {Boolean(imageFile) ? (
@@ -399,6 +450,16 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  emptyContainer: {
+    paddingVertical: 60,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 12,
+  },
+  emptyText: {
+    fontSize: 14,
+    textAlign: 'center',
   },
   chatArea: {
     flex: 1,

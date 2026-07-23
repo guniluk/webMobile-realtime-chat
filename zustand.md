@@ -2,7 +2,7 @@
 
 본 프로젝트는 React(웹) 및 React Native(모바일)의 복잡한 컴포넌트 구조에서 데이터를 효율적으로 다루기 위해 **Zustand**를 전역 상태 관리 라이브러리로 채택했습니다.
 
-Zustand는 Redux나 Recoil 대비 설정 코드(Boilerplate)가 극단적으로 적고, 성능이 우수하며 직관적인 API를 지원하는 모던 상태 관리 도구입니다.
+Zustand는 Redux나 Recoil 대비 설정 코드(Boilerplate)가 극단적으로 적고, 높은 렌더링 성능과 직관적인 API를 제공하는 모던 상태 관리 솔루션입니다.
 
 ---
 
@@ -10,20 +10,20 @@ Zustand는 Redux나 Recoil 대비 설정 코드(Boilerplate)가 극단적으로 
 
 1.  **단순한 설정**: 복잡한 Provider 래퍼나 Context API 없이 단 몇 줄의 코드로 전역 스토어를 생성할 수 있습니다.
 2.  **Boilerplate-free**: Action(상태 변경 함수)을 스토어 내부에 직접 정의하여 직관적으로 상태를 갱신합니다.
-3.  **최적의 리렌더링**: 상태의 필요한 조각(Selector)만 구독하여 렌더링 성능을 쉽게 최적화할 수 있습니다.
+3.  **최적의 리렌더링**: 상태의 필요한 조각(Selector)만 구독하여 불필요한 연동 컴포넌트 리렌더링을 쉽게 방지할 수 있습니다.
 
 ---
 
 ## 📂 2. Cozy Room 프로젝트 전역 스토어 설계 구조
 
-프로젝트에는 역할별로 분리된 4개의 전역 스토어가 작동하고 있습니다:
+웹과 모바일 각각 역할별로 분리된 4개의 전역 스토어가 작동하고 있습니다:
 
-| 스토어명 | 파일 경로 | 주요 역할 |
+| 스토어명 | 파일 경로 (Web / Mobile) | 주요 역할 |
 | :--- | :--- | :--- |
-| **`userStore`** | `src/store/userStore.js` | 로그인한 사용자 프로필 데이터 보관 및 기기 영구 저장 연동 |
-| **`socketStore`** | `src/store/socketStore.js` | `Socket.io` 객체 싱글톤 보관 및 접속 해제(Lifecycle) 통제 |
-| **`postStore`** | `src/store/postStore.js` | 홈 피드 및 특정 사용자의 작성 글 데이터 캐싱 및 동기화 |
-| **`messageStore`** | `src/store/messageStore.js` | 활성화된 1:1 대화방 목록 관리 및 현재 열려 있는 대화방 포커스 |
+| **`userStore`** | `frontend/src/store/userStore.js`<br/>`mobile/store/userStore.ts` | 로그인한 사용자 프로필 데이터 보관 및 세션 영구 보관 (localStorage / AsyncStorage 연동) |
+| **`socketStore`** | `frontend/src/store/socketStore.js`<br/>`mobile/store/socketStore.ts` | `Socket.io` 객체 싱글톤 보관 및 온라인 사용자 목록(`onlineUsers`) 동기화 |
+| **`postStore`** | `frontend/src/store/postStore.js`<br/>`mobile/store/postStore.ts` | 홈 타임라인 피드 및 작성 글 데이터 상태 캐싱 |
+| **`messageStore`** | `frontend/src/store/messageStore.js`<br/>`mobile/store/messageStore.ts` | 활성화된 1:1 대화방 목록 관리 및 현재 선택된 대화상대(`selectedConversation`) 포커스 |
 
 ---
 
@@ -59,7 +59,7 @@ export default useUserStore;
 ```
 
 #### 📱 모바일 스토어 예시 (TypeScript - `mobile/store/userStore.ts`)
-*모바일에서는 `LocalStorage` 대신 비동기 스토리지인 `AsyncStorage`를 사용해 기기에 상태를 보관합니다.*
+*모바일에서는 `LocalStorage` 대신 비동기 스토리지인 `AsyncStorage`를 사용해 기기에 상태를 안전하게 보관합니다.*
 ```typescript
 import { create } from 'zustand';
 import AsyncStorage from '@react-native-async-storage/async-storage';

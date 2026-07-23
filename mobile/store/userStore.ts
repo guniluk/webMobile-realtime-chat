@@ -1,5 +1,5 @@
-import { create } from 'zustand';
-import AsyncStorage from '@react-native-async-storage/async-storage';
+import { create } from "zustand";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 export interface User {
   _id: string;
@@ -33,26 +33,26 @@ const useUserStore = create<UserState>((set, get) => ({
         followers: user.followers || [],
         following: user.following || [],
       };
-      await AsyncStorage.setItem('user-chat-data', JSON.stringify(updatedUser));
+      await AsyncStorage.setItem("user-chat-data", JSON.stringify(updatedUser));
       if (token) {
-        await AsyncStorage.setItem('user-chat-token', token);
+        await AsyncStorage.setItem("user-chat-token", token);
       }
       set({ user: updatedUser, token: token || null });
     } else {
-      await AsyncStorage.removeItem('user-chat-data');
-      await AsyncStorage.removeItem('user-chat-token');
+      await AsyncStorage.removeItem("user-chat-data");
+      await AsyncStorage.removeItem("user-chat-token");
       set({ user: null, token: null });
     }
   },
   logout: async () => {
-    await AsyncStorage.removeItem('user-chat-data');
-    await AsyncStorage.removeItem('user-chat-token');
+    await AsyncStorage.removeItem("user-chat-data");
+    await AsyncStorage.removeItem("user-chat-token");
     set({ user: null, token: null });
   },
   loadUser: async () => {
     try {
-      const dataStr = await AsyncStorage.getItem('user-chat-data');
-      const token = await AsyncStorage.getItem('user-chat-token');
+      const dataStr = await AsyncStorage.getItem("user-chat-data");
+      const token = await AsyncStorage.getItem("user-chat-token");
       if (dataStr) {
         const user = JSON.parse(dataStr);
         set({
@@ -65,7 +65,7 @@ const useUserStore = create<UserState>((set, get) => ({
         });
       }
     } catch (e) {
-      console.log('Error loading user from storage:', e);
+      console.log("Error loading user from storage:", e);
     }
   },
   toggleFollowInStore: (targetUserId: string) => {
@@ -85,8 +85,8 @@ const useUserStore = create<UserState>((set, get) => ({
     };
 
     set({ user: updatedUser });
-    AsyncStorage.setItem('user-chat-data', JSON.stringify(updatedUser)).catch((e) =>
-      console.log('Error saving updated user following:', e)
+    AsyncStorage.setItem("user-chat-data", JSON.stringify(updatedUser)).catch(
+      (e) => console.log("Error saving updated user following:", e),
     );
   },
 }));

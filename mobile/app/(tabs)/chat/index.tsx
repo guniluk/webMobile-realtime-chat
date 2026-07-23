@@ -1,5 +1,4 @@
-import { useEffect, useState, useCallback } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { useEffect, useState, useCallback } from "react";
 import {
   StyleSheet,
   Text,
@@ -12,45 +11,34 @@ import {
   Alert,
   RefreshControl,
   Platform,
-} from 'react-native';
-import { useRouter } from 'expo-router';
-import { Ionicons } from '@expo/vector-icons';
-import { apiFetch } from '../../../lib/api';
-import { triggerHaptic, getAvatarSource } from '../../../lib/utils';
-import { useThemeColors } from '../../../constants/theme';
-import useUserStore from '../../../store/userStore';
-import useSocketStore from '../../../store/socketStore';
-import useMessageStore, { Conversation } from '../../../store/messageStore';
-import { ChatItem } from '../../../components/ChatItem';
+} from "react-native";
+import { useRouter, useFocusEffect } from "expo-router";
+import { Ionicons } from "@expo/vector-icons";
+import { apiFetch } from "../../../lib/api";
+import { triggerHaptic, getAvatarSource } from "../../../lib/utils";
+import { useThemeColors } from "../../../constants/theme";
+import useUserStore from "../../../store/userStore";
+import useSocketStore from "../../../store/socketStore";
+import useMessageStore, { Conversation } from "../../../store/messageStore";
+import { ChatItem } from "../../../components/ChatItem";
 
 export default function ChatListScreen() {
   const router = useRouter();
   const { user } = useUserStore();
   const { socket, onlineUsers } = useSocketStore();
-  const {
-    conversations,
-    setConversations,
-    setSelectedConversation,
-    setMessages,
-  } = useMessageStore();
+  const { conversations, setConversations, setSelectedConversation } =
+    useMessageStore();
   const colors = useThemeColors();
-
-  useFocusEffect(
-    useCallback(() => {
-      setSelectedConversation(null);
-      setMessages([]);
-    }, [setSelectedConversation, setMessages])
-  );
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [searchTerm, setSearchTerm] = useState("");
   const [searchLoading, setSearchLoading] = useState(false);
   const [searchResults, setSearchResults] = useState<any[]>([]);
 
   const fetchConversationsList = useCallback(async () => {
     try {
-      const data = await apiFetch('/api/messages/conversations');
+      const data = await apiFetch("/api/messages/conversations");
       if (data.error) {
         throw new Error(data.error);
       }
@@ -62,6 +50,14 @@ export default function ChatListScreen() {
       setRefreshing(false);
     }
   }, [setConversations]);
+
+  useFocusEffect(
+    useCallback(() => {
+      if (user) {
+        fetchConversationsList();
+      }
+    }, [user, fetchConversationsList]),
+  );
 
   useEffect(() => {
     if (user) {
@@ -81,14 +77,16 @@ export default function ChatListScreen() {
     setSearchLoading(true);
     const timer = setTimeout(async () => {
       try {
-        const results = await apiFetch(`/api/users/search?query=${encodeURIComponent(query)}`);
+        const results = await apiFetch(
+          `/api/users/search?query=${encodeURIComponent(query)}`,
+        );
         if (Array.isArray(results)) {
           setSearchResults(results);
         } else {
           setSearchResults([]);
         }
       } catch (err) {
-        console.error('Error searching users:', err);
+        console.error("Error searching users:", err);
         setSearchResults([]);
       } finally {
         setSearchLoading(false);
@@ -99,7 +97,7 @@ export default function ChatListScreen() {
   }, [searchTerm]);
 
   const handleRefresh = useCallback(() => {
-    triggerHaptic('light');
+    triggerHaptic("light");
     setRefreshing(true);
     fetchConversationsList();
   }, [fetchConversationsList]);
@@ -117,7 +115,7 @@ export default function ChatListScreen() {
               return {
                 ...conv,
                 lastMessage: {
-                  text: message.text || '📷 Sent an image',
+                  text: message.text || "📷 Sent an image",
                   sender: message.sender,
                   seen: false,
                 },
@@ -132,7 +130,11 @@ export default function ChatListScreen() {
       });
     };
 
-    const handleMessagesSeen = ({ conversationId }: { conversationId: string }) => {
+    const handleMessagesSeen = ({
+      conversationId,
+    }: {
+      conversationId: string;
+    }) => {
       setConversations((prev) => {
         if (!Array.isArray(prev)) return [];
         return prev.map((conv) => {
@@ -150,25 +152,25 @@ export default function ChatListScreen() {
       });
     };
 
-    socket.on('newMessage', handleNewMessage);
-    socket.on('messagesSeen', handleMessagesSeen);
+    socket.on("newMessage", handleNewMessage);
+    socket.on("messagesSeen", handleMessagesSeen);
 
     return () => {
-      socket.off('newMessage', handleNewMessage);
-      socket.off('messagesSeen', handleMessagesSeen);
+      socket.off("newMessage", handleNewMessage);
+      socket.off("messagesSeen", handleMessagesSeen);
     };
   }, [socket, user, fetchConversationsList, setConversations]);
 
   const handleSelectSearchedUser = useCallback(
     (targetUser: any) => {
-      triggerHaptic('light');
+      triggerHaptic("light");
       if (targetUser._id === user?._id) {
-        Alert.alert('Notice', 'You cannot open a chat room with yourself.');
+        Alert.alert("Notice", "You cannot open a chat room with yourself.");
         return;
       }
 
       const existingConv = conversations.find(
-        (c) => c.participants[0]?._id === targetUser._id
+        (c) => c.participants[0]?._id === targetUser._id,
       );
 
       if (existingConv) {
@@ -178,9 +180,17 @@ export default function ChatListScreen() {
           username: targetUser.username,
           profilePic: targetUser.profilePic,
         });
-        setSearchTerm('');
+        setSearchTerm("");
         setSearchResults([]);
-        router.push('/chat-room');
+        router.push({
+          pathname: "/chat-room",
+          params: {
+            conversationId: existingConv._id,
+            userId: targetUser._id,
+            username: targetUser.username,
+            profilePic: targetUser.profilePic,
+          },
+        });
         return;
       }
 
@@ -189,8 +199,8 @@ export default function ChatListScreen() {
         _id: tempId,
         participants: [targetUser],
         lastMessage: {
-          text: '',
-          sender: '',
+          text: "",
+          sender: "",
           seen: false,
         },
       };
@@ -202,11 +212,25 @@ export default function ChatListScreen() {
         username: targetUser.username,
         profilePic: targetUser.profilePic,
       });
-      setSearchTerm('');
+      setSearchTerm("");
       setSearchResults([]);
-      router.push('/chat-room');
+      router.push({
+        pathname: "/chat-room",
+        params: {
+          conversationId: tempId,
+          userId: targetUser._id,
+          username: targetUser.username,
+          profilePic: targetUser.profilePic,
+        },
+      });
     },
-    [user?._id, conversations, setSelectedConversation, setConversations, router]
+    [
+      user?._id,
+      conversations,
+      setSelectedConversation,
+      setConversations,
+      router,
+    ],
   );
 
   const handleSelectConversation = useCallback(
@@ -219,15 +243,25 @@ export default function ChatListScreen() {
         username: targetUser.username,
         profilePic: targetUser.profilePic,
       });
-      router.push('/chat-room');
+      router.push({
+        pathname: "/chat-room",
+        params: {
+          conversationId: item._id,
+          userId: targetUser._id,
+          username: targetUser.username,
+          profilePic: targetUser.profilePic,
+        },
+      });
     },
-    [setSelectedConversation, router]
+    [setSelectedConversation, router],
   );
 
   const renderConversationItem = useCallback(
     ({ item }: { item: Conversation }) => {
       const targetUser = item.participants[0];
-      const isOnline = targetUser ? onlineUsers.includes(targetUser._id) : false;
+      const isOnline = targetUser
+        ? onlineUsers.includes(targetUser._id)
+        : false;
       return (
         <ChatItem
           item={item}
@@ -237,15 +271,25 @@ export default function ChatListScreen() {
         />
       );
     },
-    [onlineUsers, user?._id, handleSelectConversation]
+    [onlineUsers, user?._id, handleSelectConversation],
   );
 
   const isSearchActive = searchTerm.trim().length >= 3;
 
   return (
     <View style={[styles.container, { backgroundColor: colors.bg }]}>
-      <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <Ionicons name="search-outline" size={20} color={colors.textSubtle} style={{ marginRight: 8 }} />
+      <View
+        style={[
+          styles.searchBox,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
+        <Ionicons
+          name="search-outline"
+          size={20}
+          color={colors.textSubtle}
+          style={{ marginRight: 8 }}
+        />
         <TextInput
           style={[styles.searchInput, { color: colors.text }]}
           placeholder="Search user (min. 3 characters)..."
@@ -257,7 +301,7 @@ export default function ChatListScreen() {
         {searchTerm ? (
           <TouchableOpacity
             onPress={() => {
-              setSearchTerm('');
+              setSearchTerm("");
               setSearchResults([]);
             }}
             style={{ padding: 4 }}
@@ -270,46 +314,97 @@ export default function ChatListScreen() {
       {/* Show Realtime Search Results when query >= 3 */}
       {isSearchActive ? (
         <View style={styles.searchResultsSection}>
-          <Text style={[styles.searchResultsTitle, { color: colors.textMuted }]}>
+          <Text
+            style={[styles.searchResultsTitle, { color: colors.textMuted }]}
+          >
             Matching Users ({searchResults.length})
           </Text>
           {searchLoading ? (
-            <ActivityIndicator color={colors.primary} style={{ marginVertical: 20 }} />
+            <ActivityIndicator
+              color={colors.primary}
+              style={{ marginVertical: 20 }}
+            />
           ) : searchResults.length === 0 ? (
             <View style={styles.emptySearchResult}>
-              <Text style={[styles.emptySearchText, { color: colors.textSubtle }]}>
-                No users found matching "{searchTerm.trim()}".
+              <Text
+                style={[styles.emptySearchText, { color: colors.textSubtle }]}
+              >
+                {`No users found matching "${searchTerm.trim()}".`}
               </Text>
             </View>
           ) : (
             <FlatList
               data={searchResults}
               keyExtractor={(item) => item._id}
-              contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 24 }}
+              contentContainerStyle={{
+                paddingHorizontal: 16,
+                paddingBottom: 24,
+              }}
               renderItem={({ item }) => {
                 const isOnline = onlineUsers.includes(item._id);
                 return (
                   <TouchableOpacity
-                    style={[styles.searchCard, { backgroundColor: colors.card, borderColor: colors.border }]}
+                    style={[
+                      styles.searchCard,
+                      {
+                        backgroundColor: colors.card,
+                        borderColor: colors.border,
+                      },
+                    ]}
                     activeOpacity={0.8}
                     onPress={() => handleSelectSearchedUser(item)}
                   >
                     <View style={styles.avatarContainer}>
                       <Image
                         source={getAvatarSource(item.profilePic)}
-                        style={[styles.searchAvatar, { borderColor: colors.borderSub }]}
+                        style={[
+                          styles.searchAvatar,
+                          { borderColor: colors.borderSub },
+                        ]}
                       />
                       {isOnline ? (
-                        <View style={[styles.onlineBadge, { backgroundColor: colors.success, borderColor: colors.card }]} />
+                        <View
+                          style={[
+                            styles.onlineBadge,
+                            {
+                              backgroundColor: colors.success,
+                              borderColor: colors.card,
+                            },
+                          ]}
+                        />
                       ) : null}
                     </View>
                     <View style={styles.searchInfo}>
-                      <Text style={[styles.searchUsername, { color: colors.text }]}>@{item.username}</Text>
-                      <Text style={[styles.searchName, { color: colors.textMuted }]}>{item.name}</Text>
+                      <Text
+                        style={[styles.searchUsername, { color: colors.text }]}
+                      >
+                        @{item.username}
+                      </Text>
+                      <Text
+                        style={[styles.searchName, { color: colors.textMuted }]}
+                      >
+                        {item.name}
+                      </Text>
                     </View>
-                    <View style={[styles.startChatBadge, { backgroundColor: colors.primaryMuted }]}>
-                      <Ionicons name="chatbubble-ellipses" size={16} color={colors.primary} />
-                      <Text style={[styles.startChatText, { color: colors.primary }]}>Chat</Text>
+                    <View
+                      style={[
+                        styles.startChatBadge,
+                        { backgroundColor: colors.primaryMuted },
+                      ]}
+                    >
+                      <Ionicons
+                        name="chatbubble-ellipses"
+                        size={16}
+                        color={colors.primary}
+                      />
+                      <Text
+                        style={[
+                          styles.startChatText,
+                          { color: colors.primary },
+                        ]}
+                      >
+                        Chat
+                      </Text>
                     </View>
                   </TouchableOpacity>
                 );
@@ -317,43 +412,53 @@ export default function ChatListScreen() {
             />
           )}
         </View>
+      ) : /* Regular Conversations List */
+      loading ? (
+        <View style={styles.centerContainer}>
+          <ActivityIndicator size="large" color={colors.primary} />
+        </View>
       ) : (
-        /* Regular Conversations List */
-        loading ? (
-          <View style={styles.centerContainer}>
-            <ActivityIndicator size="large" color={colors.primary} />
-          </View>
-        ) : (
-          <FlatList
-            data={conversations}
-            renderItem={renderConversationItem}
-            keyExtractor={(item) => item._id}
-            contentContainerStyle={styles.listContainer}
-            initialNumToRender={10}
-            maxToRenderPerBatch={10}
-            windowSize={10}
-            removeClippedSubviews={Platform.OS === 'android'}
-            refreshControl={
-              <RefreshControl
-                refreshing={refreshing}
-                onRefresh={handleRefresh}
-                tintColor={colors.primary}
-                colors={[colors.primary]}
-              />
-            }
-            ListEmptyComponent={
-              <View style={styles.emptyContainer}>
-                <View style={[styles.emptyIconCircle, { backgroundColor: colors.card, borderColor: colors.border }]}>
-                  <Ionicons name="chatbubbles-outline" size={40} color={colors.textSubtle} />
-                </View>
-                <Text style={[styles.emptyTitle, { color: colors.text }]}>No Conversations Yet</Text>
-                <Text style={[styles.emptySubtext, { color: colors.textSubtle }]}>
-                  Type 3 or more characters in the search box above to find people and start chatting!
-                </Text>
+        <FlatList
+          data={conversations}
+          renderItem={renderConversationItem}
+          keyExtractor={(item) => item._id}
+          contentContainerStyle={styles.listContainer}
+          initialNumToRender={10}
+          maxToRenderPerBatch={10}
+          windowSize={10}
+          removeClippedSubviews={Platform.OS === "android"}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={handleRefresh}
+              tintColor={colors.primary}
+              colors={[colors.primary]}
+            />
+          }
+          ListEmptyComponent={
+            <View style={styles.emptyContainer}>
+              <View
+                style={[
+                  styles.emptyIconCircle,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Ionicons
+                  name="chatbubbles-outline"
+                  size={40}
+                  color={colors.textSubtle}
+                />
               </View>
-            }
-          />
-        )
+              <Text style={[styles.emptyTitle, { color: colors.text }]}>
+                No Conversations Yet
+              </Text>
+              <Text style={[styles.emptySubtext, { color: colors.textSubtle }]}>
+                Type 3 or more characters in the search box above to find people
+                and start chatting!
+              </Text>
+            </View>
+          }
+        />
       )}
     </View>
   );
@@ -364,14 +469,14 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   searchBox: {
-    flexDirection: 'row',
+    flexDirection: "row",
     marginHorizontal: 16,
     marginTop: 12,
     marginBottom: 8,
     borderRadius: 20,
     borderWidth: 1,
     paddingHorizontal: 16,
-    alignItems: 'center',
+    alignItems: "center",
     height: 48,
   },
   searchInput: {
@@ -383,8 +488,8 @@ const styles = StyleSheet.create({
   },
   searchResultsTitle: {
     fontSize: 12,
-    fontWeight: '700',
-    textTransform: 'uppercase',
+    fontWeight: "700",
+    textTransform: "uppercase",
     letterSpacing: 0.5,
     marginHorizontal: 16,
     marginTop: 8,
@@ -392,15 +497,15 @@ const styles = StyleSheet.create({
   },
   emptySearchResult: {
     padding: 30,
-    alignItems: 'center',
+    alignItems: "center",
   },
   emptySearchText: {
     fontSize: 14,
-    textAlign: 'center',
+    textAlign: "center",
   },
   searchCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     padding: 14,
     borderRadius: 18,
     marginVertical: 4,
@@ -418,15 +523,15 @@ const styles = StyleSheet.create({
   },
   searchUsername: {
     fontSize: 15,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   searchName: {
     fontSize: 12,
     marginTop: 2,
   },
   startChatBadge: {
-    flexDirection: 'row',
-    alignItems: 'center',
+    flexDirection: "row",
+    alignItems: "center",
     gap: 6,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -434,17 +539,17 @@ const styles = StyleSheet.create({
   },
   startChatText: {
     fontSize: 13,
-    fontWeight: '700',
+    fontWeight: "700",
   },
   listContainer: {
     paddingHorizontal: 16,
     paddingBottom: 24,
   },
   avatarContainer: {
-    position: 'relative',
+    position: "relative",
   },
   onlineBadge: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     right: 0,
     width: 14,
@@ -454,30 +559,30 @@ const styles = StyleSheet.create({
   },
   centerContainer: {
     flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
+    justifyContent: "center",
+    alignItems: "center",
   },
   emptyContainer: {
     padding: 40,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   emptyIconCircle: {
     width: 72,
     height: 72,
     borderRadius: 36,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
     marginBottom: 16,
     borderWidth: 1,
   },
   emptyTitle: {
     fontSize: 17,
-    fontWeight: '700',
+    fontWeight: "700",
     marginBottom: 6,
   },
   emptySubtext: {
-    textAlign: 'center',
+    textAlign: "center",
     fontSize: 14,
     lineHeight: 20,
   },
